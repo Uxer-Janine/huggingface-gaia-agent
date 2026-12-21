@@ -37,3 +37,14 @@ def test_numeric_precision_and_research_boundary():
     assert not permitted_source('https://huggingface.co/datasets/gaia-benchmark/GAIA')
     assert not permitted_source('https://github.com/student/gaia-agent/answers.json')
     assert permitted_source('https://www.universetoday.com/astronomy')
+
+def test_focused_source_selection(monkeypatch):
+    import gaia_agent.tools as t
+    text=('irrelevant material '*200)+'\nneedle target evidence\n'+('other material '*200)
+    monkeypatch.setattr(t,'source_text',lambda url:(url,text))
+    result=t.find_in_source('https://example.com','needle target')
+    assert 'needle target evidence' in result and len(result)<3000
+
+def test_transcript_rejects_unrelated_urls():
+    from gaia_agent.tools import youtube_transcript
+    with pytest.raises(ValueError): youtube_transcript('http://127.0.0.1/private')

@@ -50,7 +50,7 @@ def evaluate(output, limit=None, resume=False, task_ids=None, max_steps=None, ta
     items = scoring.questions()
     save(out/'questions.json',items)
     records = json.loads((out/'results.json').read_text('utf-8')) if resume and (out/'results.json').exists() else []
-    done = {r['task_id'] for r in records if r['status']=='answered'}
+    done = {r['task_id'] for r in records if r['status']=='answered' and not (task_ids and r['task_id'] in task_ids)}
     overrides={k:v for k,v in {'max_steps':max_steps,'task_timeout':task_timeout}.items() if v is not None}
     agent = Agent(settings=replace(Settings(),**overrides)) if overrides else Agent()
     if not resume or not (out/'run-info.json').exists():

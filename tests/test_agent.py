@@ -44,3 +44,16 @@ def test_invalid_evidence_reference_recovers():
                  call('final_answer',{'source_id':'','answer':'INSUFFICIENT_EVIDENCE'})])
     r=Agent(m).solve('task')
     assert r['status']=='abstained' and r['trace'][0]['status']=='error'
+
+def test_plain_text_tool_request_is_executed_not_submitted():
+    m=FakeModel([{'role':'assistant','content':'final_answer\n{"answer":"42","source_id":""}'}])
+    r=Agent(m).solve('task')
+    assert r['answer']=='42' and r['trace'][0]['tool']=='final_answer'
+
+def test_decoded_instruction_is_not_copied_as_answer():
+    m=FakeModel([call('reverse_text',{'text':'.3+2 etaluclaC'}),
+        call('final_answer',{'source_id':'E1','answer':''}),
+        call('calculate',{'expression':'2+3'}),
+        call('final_answer',{'source_id':'E3','answer':''})])
+    r=Agent(m).solve('Decode this task and follow the instruction')
+    assert r['answer']=='5' and r['trace'][1]['status']=='error'

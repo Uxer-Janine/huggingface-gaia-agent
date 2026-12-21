@@ -28,6 +28,8 @@ For factual web research, search original facts and retrieve supporting source
 passages. Use find_in_source when the relevant section is not at the beginning.
 Do not treat a search snippet as sufficient when the source could settle the fact.
 Missing attachments and unsupported media are limitations, never observed evidence.
+Use youtube_transcript for spoken quotations when available. Our tools do not inspect
+video frames. A transcript or page title cannot establish visual counts or objects.
 Never invent observations, names or measurements to fill an evidence gap.'''
 
 def format_answer(text):
@@ -38,6 +40,20 @@ def format_answer(text):
     if not text:
         raise ValueError('Empty answer')
     return text
+
+def recover_text_tool_call(message,step):
+    """Recover a whitelisted tool request emitted as plain text by a local model."""
+    if message.get('tool_calls'): return message
+    text=(message.get('content') or '').strip()
+    match=re.fullmatch(r'([a-z_]+)\s*\n(\{.*\})',text,re.S)
+    if not match: return message
+    name,raw=match.groups()
+    allowed={s['function']['name'] for s in SCHEMAS}
+    if name not in allowed: return message
+    args=json.loads(raw)
+    if not isinstance(args,dict): raise ValueError('Tool arguments must be an object')
+    return {'role':'assistant','content':None,'tool_calls':[{'id':f'recovered_{step}',
+        'type':'function','function':{'name':name,'arguments':json.dumps(args)}}]}
 
 class Agent:
     def __init__(self, model=None, settings=None):
@@ -71,6 +87,7 @@ class Agent:
                         if old.get('role')=='tool' and len(old.get('content',''))>1200:
                             old['content']=old['content'][:1200]+'\n[Earlier observation shortened; retrieve again if needed.]'
                 msg = self.model.chat(messages, SCHEMAS, timeout=min(remaining, self.settings.timeout))
+                msg = recover_text_tool_call(msg,step)
                 messages.append(msg)
                 calls = msg.get('tool_calls') or []
                 if not calls:
@@ -89,6 +106,9 @@ class Agent:
                                 event_source=evidence.get(ref)
                                 if not event_source or event_source['tool'] not in ('calculate','date_difference','reverse_text','format_number') or event_source['status']!='ok':
                                     raise ValueError('source_id must identify a successful deterministic result')
+                                if event_source['tool']=='reverse_text' and not re.search(r'\breverse\b|reverse_text',question,re.I):
+                                    if re.search(r'\b(write|calculate|return|answer)\b',event_source['result'],re.I):
+                                        raise ValueError('Decoded text contains a task instruction. Follow it; do not copy the instruction as the answer.')
                                 answer=format_answer(event_source['result'])
                             else:
                                 answer=format_answer(args.get('answer',''))
@@ -112,7 +132,7 @@ class Agent:
                     evidence[eid]=event
                     trace.append(event)
                     if self.trace_callback: self.trace_callback(event)
-                    messages.append({'role':'tool','tool_call_id':call['id'],'content':json.dumps({'evidence_id':eid,'tool':f['name'],'result':result[:5000]},ensure_ascii=False)})
+                    messages.append({'role':'tool','tool_call_id':call['id'],'content':json.dumps({'evidence_id':eid,'tool':f['name'],'result':result[:3200]},ensure_ascii=False)})
                 if answer:
                     break
             except Exception as exc:
