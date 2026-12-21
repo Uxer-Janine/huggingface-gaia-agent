@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from gaia_agent.cli import save,write_summary
 
 def public_summary(records):
-    allowed=('answered','abstained','timeout','step_limit','model_error')
+    allowed=('answered','abstained','timeout','step_limit','model_error','invalid_output')
     return {'evaluation':'Official Unit 4 question set, local execution only',
         'tasks_processed':len(records),
         'inference_attempted':sum(r.get('model_calls',0)>0 for r in records),

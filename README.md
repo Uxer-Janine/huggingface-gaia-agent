@@ -26,7 +26,7 @@ The Hugging Face Static Space is a project/source mirror; it does not host Pytho
 - [Executed evaluation results and limitations](reports/evaluation.md)
 - [Source synchronization instructions](docs/synchronization.md)
 
-Current evidence: 38 unit tests passed; four opt-in network tests skipped. The initial real-model synthetic checks
+Current evidence: 40 unit tests passed; four opt-in network tests skipped. The initial real-model synthetic checks
 scored 2/3; exact tool-result references improved the follow-up run to 3/3.
 Both runs are documented separately from GAIA benchmark performance.
 
@@ -115,8 +115,8 @@ Use trusted local users only: the UI is not a hardened public multi-tenant servi
 
 `results.json` contains answers, tool evidence, statuses, latency, calls and usage.
 `summary.json` contains operational results, not an estimated benchmark score.
-Optional per-million input/output prices yield a transparent model-cost estimate;
-local CPU electricity is not included. Timeouts are bounded per request and between
+Model-service expenditure is KES 0. Local CPU electricity and existing internet
+service are not metered by this project. Timeouts are bounded per request and between
 steps; a running retrieval can exceed the task deadline by its own request timeout.
 Large documents are truncated; scanned PDFs need OCR not included by default.
 If the official file endpoint returns 404, authorized original attachments can be
@@ -127,7 +127,9 @@ publish gated dataset material.
 The official API exposes `/questions`, `/random-question`, `/files/{task_id}`,
 and `/submit`. Live schema is recorded under reports/. Submission requires a
 verified username, real public Space code URL, and one output per task.
-Preparation rejects missing/duplicate tasks and failed/abstained outputs.
+The strict prepare command rejects missing/duplicate tasks and failed/abstained outputs.
+`scripts/report-evaluation.py` additionally creates a clearly labeled private review
+candidate covering every task, including unresolved cases. It never submits.
 
 Only after the user reviews and approves the exact public entry:
 
@@ -149,7 +151,7 @@ It excludes .env, models, task files and private traces. See the synchronization
 
 The checked account's creation page disables Gradio/Docker. Current HF documentation
 also describes free ZeroGPU hosting for eligible accounts, but that option is not
-available in the observed account UI. Static hosting is verified free. Its acceptance
+available in the observed account UI. Static hosting is verified free. See [certification investigation](reports/certification.md). Its acceptance
 as a code-only certification route remains unconfirmed; the mirror is not presented
 as an approved substitute. Stop before any mandatory step requiring payment.
 

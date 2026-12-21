@@ -39,6 +39,6 @@ runtime downloads, task data and traces. Public reports contain synthetic test
 results and operational summaries, never hidden benchmark labels.
 
 Limits: small-model reasoning reliability, bounded context, no video processing,
-optional unverified audio/vision components, upstream task-file errors, and pending
+optional local Whisper audio transcription, no configured vision model, upstream source errors, and pending
 verification of a free certification-compatible hosting route. The local UI is
 intended for a trusted single user, not an untrusted public multi-tenant deployment.
