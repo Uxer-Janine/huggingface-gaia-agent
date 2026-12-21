@@ -3,8 +3,8 @@ title: GAIA Research Agent
 emoji: 🔎
 colorFrom: indigo
 colorTo: blue
-sdk: gradio
-app_file: app.py
+sdk: static
+app_file: index.html
 pinned: false
 license: mit
 ---
@@ -16,9 +16,25 @@ It searches and reads public sources, processes attachments, checks arithmetic,
 and saves auditable evaluation traces. No benchmark answers are embedded in code.
 This project has not earned a certificate or received an official score yet.
 
+**Budget: KES 0.** Model inference is restricted to a local loopback server.
+No paid API, subscriptions, hardware upgrades, or billing integrations are enabled.
+The Hugging Face Static Space is a project/source mirror; it does not host Python inference.
+
+- [GitHub source](https://github.com/Uxer-Janine/huggingface-gaia-agent)
+- [Free Hugging Face project/source mirror](https://huggingface.co/spaces/Makorre1/huggingface-gaia-agent)
+- [Architecture overview](docs/architecture.md)
+- [Executed evaluation results and limitations](reports/evaluation.md)
+- [Source synchronization instructions](docs/synchronization.md)
+
+Current evidence: unit tests and initial GitHub CI passed; the real local model
+called tools on all three synthetic smoke tasks and answered two correctly.
+The failed reversal check is documented, not counted as a benchmark success.
+
 ## Setup (Windows, Python 3.11)
 
 ```powershell
+git clone https://github.com/Uxer-Janine/huggingface-gaia-agent.git
+cd huggingface-gaia-agent
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-core.lock.txt
 # Optional browser UI and deployment tools:
@@ -51,8 +67,8 @@ The local Gradio UI binds to 127.0.0.1:7860. A hosted Space cannot connect to yo
 laptop's loopback server: hosting needs a separately configured reachable inference
 endpoint or a supported in-Space model runtime. Do not expose the laptop publicly.
 
-An OpenAI-compatible provider can instead be configured with MODEL_BASE_URL,
-MODEL_NAME and MODEL_API_KEY. No paid provider is enabled automatically.
+MODEL_BASE_URL, MODEL_NAME and MODEL_API_KEY configure the local OpenAI-compatible
+server. Remote inference endpoints are rejected under the strict KES 0 policy.
 VISION_MODEL optionally enables image inspection; the default Qwen text model
 cannot see images. Optional `requirements-audio.txt` enables local Whisper audio
 transcription (downloads tiny.en on first use). Video processing is unsupported.
@@ -111,12 +127,16 @@ has been checked on the leaderboard. The evaluation/UI never calls submit itself
 
 ## Deployment and certificate
 
-`scripts/deploy.py --space <username>/<space>` uses local `hf auth login` credentials
-and an explicit file allowlist. It does not transfer .env, models, task files or traces.
-Gradio/Docker Space creation currently requires a paid plan for the checked account.
-Static Spaces are free, but official acceptance as a code-only certification route
-has not been confirmed. No alternative is represented as approved merely because
-the API could accept a URL.
+`python scripts/deploy.py` produces a dry-run manifest of audited tracked source.
+`--push` uses an existing authorized local HF login to synchronize an existing public
+Static Space. It refuses compute SDKs and never changes hardware or billing.
+It excludes .env, models, task files and private traces. See the synchronization guide.
+
+The checked account's creation page disables Gradio/Docker. Current HF documentation
+also describes free ZeroGPU hosting for eligible accounts, but that option is not
+available in the observed account UI. Static hosting is verified free. Its acceptance
+as a code-only certification route remains unconfirmed; the mirror is not presented
+as an approved substitute. Stop before any mandatory step requiring payment.
 
 After an officially recorded qualifying score, use the certificate portal, sign in
 with the same HF account and personally confirm the certificate name. Verify issuance

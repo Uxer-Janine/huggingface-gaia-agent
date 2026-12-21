@@ -3,7 +3,7 @@
 ## Executed checks
 
 - Core virtual environment installed successfully on Python 3.11.7, Windows.
-- `python -m pytest -q`: 25 passed, 4 opt-in network tests skipped.
+- `python -m pytest -q`: 26 passed, 4 opt-in network tests skipped.
 - `python -m pip check`: no broken requirements in the core environment.
 - `python -m compileall -q gaia_agent scripts app.py`: passed.
 - Live integration suite: 3 passed, 1 failed. The failed test is the official
@@ -18,13 +18,21 @@
 ## Current inference status
 
 Portable llama.cpp Windows CPU executable runs and reports build 13559.
-The official Qwen3-4B-Q4_K_M GGUF download is in progress (about 58% at handoff). Actual model loading,
-tool-calling reliability, and full agent evaluation remain unverified until it
-finishes. A complete SHA256 check is required before loading the model.
-The local verification script is waiting for that integrity record, then will
-start the loopback-only server and run three synthetic inference/tool checks.
-This queued work is not counted as a passed test. Its outputs will be under
-`runs/smoke/results.json`; server logs are under `.runtime/`.
+The official Qwen3-4B-Q4_K_M GGUF download completed and its SHA256 matched the
+repository's LFS metadata (see model-integrity.json). The CPU model loaded and
+completed genuine local tool calls. Initial synthetic checks:
+
+| Task | Tool result | Model's final output | Result |
+| --- | --- | --- | --- |
+| `(17+25)*3` | `126` | `126` | Passed |
+| Reverse `abcde` | `edcba` | `cbaed` | Failed |
+| Days from 2024-02-28 to 2024-03-01 | `2` | `2` | Passed |
+
+Initial result: 2/3 synthetic tasks correct, all three used the intended tool.
+These are not GAIA questions and this is not an official benchmark score. The
+reversal error demonstrates that correct tool execution alone does not ensure
+faithful final answers. Initial traces are in smoke-initial.json. Full GAIA
+evaluation and any improvement claims remain pending.
 
 ## Public source and deployment
 
@@ -37,8 +45,10 @@ were independently verified in Chrome. Dependency compatibility check passed.
 
 Hugging Face account Makorre1 is authenticated in Chrome. No public existing
 Spaces were listed. Gradio/Docker creation requires a paid plan for this account.
-No Space was created and no paid resources were enabled. Static/local-only
-certificate acceptance remains unconfirmed.
+The free public Static Space was created at
+https://huggingface.co/spaces/Makorre1/huggingface-gaia-agent . Source synchronization
+is in progress. No paid resources
+were enabled. Static/local-only certificate acceptance remains unconfirmed.
 
 ## Known blockers and limits
 

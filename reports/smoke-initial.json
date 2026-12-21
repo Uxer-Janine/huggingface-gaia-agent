@@ -1,0 +1,74 @@
+[
+  {
+    "answer": "126",
+    "status": "answered",
+    "seconds": 48.266,
+    "model_calls": 2,
+    "usage": {
+      "prompt_tokens": 1783,
+      "completion_tokens": 29
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "calculate",
+        "arguments": "{\"expression\": \"(17+25)*3\"}",
+        "status": "ok",
+        "result": "126",
+        "seconds": 0.0
+      }
+    ],
+    "question": "Use the calculate tool to compute (17+25)*3. Return only the number.",
+    "expected": "126",
+    "correct": true,
+    "used_tool": true
+  },
+  {
+    "answer": "cbaed",
+    "status": "answered",
+    "seconds": 9.641,
+    "model_calls": 2,
+    "usage": {
+      "prompt_tokens": 1764,
+      "completion_tokens": 24
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "reverse_text",
+        "arguments": "{\"text\": \"abcde\"}",
+        "status": "ok",
+        "result": "edcba",
+        "seconds": 0.0
+      }
+    ],
+    "question": "Use reverse_text to reverse abcde. Return only the result.",
+    "expected": "edcba",
+    "correct": false,
+    "used_tool": true
+  },
+  {
+    "answer": "2",
+    "status": "answered",
+    "seconds": 18.265,
+    "model_calls": 2,
+    "usage": {
+      "prompt_tokens": 1832,
+      "completion_tokens": 46
+    },
+    "trace": [
+      {
+        "step": 0,
+        "tool": "date_difference",
+        "arguments": "{\"start\": \"2024-02-28\", \"end\": \"2024-03-01\"}",
+        "status": "ok",
+        "result": "2",
+        "seconds": 0.0
+      }
+    ],
+    "question": "Use date_difference for the days from 2024-02-28 to 2024-03-01. Return only the number.",
+    "expected": "2",
+    "correct": true,
+    "used_tool": true
+  }
+]

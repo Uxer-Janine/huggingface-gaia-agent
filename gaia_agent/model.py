@@ -1,9 +1,12 @@
 import requests
+from urllib.parse import urlsplit
 from .config import Settings
 
 class Model:
     def __init__(self, settings=None):
         self.settings = settings or Settings()
+        if urlsplit(self.settings.base_url).hostname not in ('127.0.0.1','localhost','::1'):
+            raise ValueError('KES 0 policy: inference must use a local loopback endpoint')
         self.calls = 0
         self.usage = {'prompt_tokens': 0, 'completion_tokens': 0}
 

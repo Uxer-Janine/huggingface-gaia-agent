@@ -25,3 +25,7 @@ def test_model_error_does_not_echo_provider_body(monkeypatch):
     with pytest.raises(RuntimeError,match='Model HTTP 401') as error:
         Model().chat([])
     assert 'private' not in str(error.value)
+
+def test_zero_budget_blocks_remote_inference():
+    with pytest.raises(ValueError,match='KES 0'):
+        Model(Settings(base_url='https://api.example.com/v1'))
