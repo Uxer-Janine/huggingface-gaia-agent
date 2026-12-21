@@ -26,9 +26,24 @@ The Hugging Face Static Space is a project/source mirror; it does not host Pytho
 - [Executed evaluation results and limitations](reports/evaluation.md)
 - [Source synchronization instructions](docs/synchronization.md)
 
-Current evidence: 30 unit tests passed. The initial real-model synthetic checks
+Current evidence: 38 unit tests passed; four opt-in network tests skipped. The initial real-model synthetic checks
 scored 2/3; exact tool-result references improved the follow-up run to 3/3.
 Both runs are documented separately from GAIA benchmark performance.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CLI[CLI or local Gradio] --> Agent[Bounded agent loop]
+    Agent <--> Model[Local Qwen via llama.cpp]
+    Agent <--> Tools[Search, source retrieval, document and calculation tools]
+    Tools --> Audio[Local Whisper audio transcription]
+    Agent --> Trace[Private checkpoints and evidence]
+    Trace --> Review[User review before official submission]
+```
+
+Questions, attachments, outputs and full traces remain in ignored local folders.
+Only aggregate evaluation statistics and source code are published.
 
 ## Setup (Windows, Python 3.11)
 

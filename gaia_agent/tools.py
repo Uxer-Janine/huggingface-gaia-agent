@@ -154,7 +154,7 @@ SCHEMAS = [
     schema('reverse_text', 'Reverse text when a question contains reversed writing.', {'text': 'Text to reverse'}),
     schema('inspect_image', 'Ask the configured vision model about the attached image.', {'question': 'Specific image question'}),
     schema('transcribe_audio', 'Transcribe the attached audio using optional local Whisper. Requires audio extras.', {}),
-    schema('final_answer', 'Finish. For an exact calculate/date_difference/reverse_text/format_number result, set source_id to its E-number and answer to empty. Otherwise source_id is empty and answer is the precise requested text.', {'answer':'Exact final answer, or empty when copying a deterministic tool result','source_id':'E-number of a deterministic result to copy verbatim, or empty'}),
+    schema('final_answer', 'Finish. For an exact calculate/date_difference/reverse_text/format_number result, set source_id to its E-number and answer to empty. For factual evidence, provide the precise answer and optionally its successful source_id.', {'answer':'Exact final answer, or empty when copying a deterministic tool result','source_id':'E-number of deterministic result to copy, supporting factual evidence, or empty'}),
 ]
 
 class Tools:

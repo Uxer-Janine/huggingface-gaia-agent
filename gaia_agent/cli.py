@@ -81,7 +81,9 @@ def evaluate(output, limit=None, resume=False, task_ids=None, max_steps=None, ta
             'last_tool':event.get('tool'),'tool_status':event.get('status')})
         result=agent.solve(prompt,file)
         if attachment_error: result['attachment_error']=attachment_error
-        result.update(task_id=item['task_id'],question=item['question'])
+        result.update(task_id=item['task_id'],question=item['question'],
+            source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+            finished_utc=datetime.now(timezone.utc).isoformat())
         records = [r for r in records if r['task_id']!=item['task_id']] + [result]
         save(out/'results.json',records)
         with (out/'attempts.jsonl').open('a',encoding='utf-8') as log:

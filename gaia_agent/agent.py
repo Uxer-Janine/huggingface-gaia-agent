@@ -21,6 +21,7 @@ Use final_answer to finish. Each tool result includes an evidence_id (E1, E2, ..
 When the requested answer IS an exact deterministic result from calculate,
 date_difference, format_number or reverse_text, call final_answer with source_id set to that E-id
 and answer set to an empty string. This copies the result without rewriting it.
+For factual answers, provide the precise answer text; source_id may cite successful evidence.
 If a task requires fixed decimal precision, use format_number before copying its result.
 If a reversed sentence contains an instruction, first decode it, then FOLLOW that
 instruction; the decoded sentence itself may not be the requested answer.

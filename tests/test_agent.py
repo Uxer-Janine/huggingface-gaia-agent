@@ -71,6 +71,7 @@ def test_prose_before_final_tool_and_refusal_calibration():
     assert format_answer('Missing observations: INSUFFICIENT_EVIDENCE')=='INSUFFICIENT_EVIDENCE'
 
 
-def test_factual_reference_is_provenance_not_copied_document():
-    m=FakeModel([call('reverse_text',{'text':'abc'}),call('final_answer',{'source_id':'E1','answer':''})])
-    assert Agent(m).solve('Reverse abc')['answer']=='cba'
+def test_factual_reference_is_provenance_not_copied_document(monkeypatch):
+    monkeypatch.setattr('gaia_agent.agent.Tools.call',lambda self,name,args:'A long source passage supporting a short response')
+    m=FakeModel([call('retrieve',{'url':'https://example.org'}),call('final_answer',{'source_id':'E1','answer':'Short response'})])
+    assert Agent(m).solve('task')['answer']=='Short response'
