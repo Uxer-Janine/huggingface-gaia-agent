@@ -26,14 +26,64 @@ The Hugging Face Static Space is a project/source mirror; it does not host Pytho
 - [Executed evaluation results and limitations](reports/evaluation.md)
 - [Source synchronization instructions](docs/synchronization.md)
 
-Current evidence: 41 unit tests passed; four opt-in network tests skipped. The initial real-model synthetic checks
-scored 2/3; exact tool-result references improved the follow-up run to 3/3.
-Both runs are documented separately from GAIA benchmark performance.
-The complete 20-task local GAIA evaluation and seven targeted reruns produced
-7 returned answers, 10 abstentions and 3 invalid outputs after validation.
-These counts are not accuracy; returned answers still require evidence review.
-All five attachments are available privately. Both audio attachments were processed
-with local Whisper. No official score or certificate is claimed.
+## Evaluation findings
+
+The complete official 20-question set reached the local model. Seven targeted
+reruns followed attachment recovery and tool-protocol fixes.
+
+| Final operational outcome | Tasks |
+| --- | ---: |
+| Returned answer text | 7 |
+| Abstained / insufficient evidence | 10 |
+| Invalid output | 3 |
+| Total genuinely attempted | 20 |
+
+**These counts are not accuracy: seven returned answers does not establish seven
+correct answers or a 35% score.** Returned text still needs evidence and formatting
+review. No official submission was made, no official score is available, and no
+certificate is claimed. Unresolved outputs prevent a certification-readiness claim.
+
+- All five authorized attachments are now available privately, including the three
+  previously inaccessible files. Both audio tasks used local Whisper transcription.
+- The text-only model could not inspect the chess image and abstained. No vision
+  model or video-frame processing is configured.
+- Exact deterministic tool references improved genuine synthetic checks from 2/3
+  to 3/3; these checks are separate from GAIA evaluation.
+- Validation: **41 tests passed, four opt-in network tests skipped**; dependency
+  compatibility and Python compilation passed. GitHub CI passed.
+- The v2 attempt log contains **27 attempts, 92 model calls and 3,185.377 seconds**,
+  including superseded reruns. Latest records combine preserved original attempts
+  with selected reruns; this is not a fresh evaluation of every task on final HEAD.
+- Additional expenditure remained **KES 0**. Inference ran locally; the free Static
+  Space hosts the project and source. Credentials, attachments and full traces
+  remain excluded from both public repositories.
+
+See the [detailed evaluation record](reports/evaluation.md),
+[aggregate statistics](reports/gaia-operational.json), and
+[certification investigation](reports/certification.md).
+Before this documentation update, byte-level verification matched all 50 tracked
+files between GitHub commit `6359d46` and the Space. Run
+`scripts/verify-mirror.py` to check the current revisions.
+
+## Screenshots
+
+These are genuine browser captures of public project evidence. They contain no
+private GAIA questions, task attachments, answers, tokens or evaluation traces.
+
+### Free Hugging Face project page
+
+![Public Hugging Face project page explaining the KES 0 local-inference setup](docs/screenshots/huggingface-project.jpg)
+
+### Published evaluation findings
+
+![Published findings showing 20 tasks attempted, 7 returned answers, 10 abstentions and 3 invalid outputs](docs/screenshots/evaluation-findings.jpg)
+
+### Successful GitHub CI run
+
+The capture records the successful evaluation commit `6359d46` ([run #13](https://github.com/Uxer-Janine/huggingface-gaia-agent/actions/runs/50909442344)).
+It is evidence of automated checks, not an official benchmark score.
+
+![GitHub Actions run #13 showing successful unit checks for evaluation commit 6359d46](docs/screenshots/github-ci-success.jpg)
 
 ## Architecture
 
