@@ -67,23 +67,24 @@ files between GitHub commit `6359d46` and the Space. Run
 
 ## Screenshots
 
-These are genuine browser captures of public project evidence. They contain no
+These genuine browser captures are stored in the GitHub repository and displayed
+from pinned public image URLs so the same README renders on both services. They contain no
 private GAIA questions, task attachments, answers, tokens or evaluation traces.
 
 ### Free Hugging Face project page
 
-![Public Hugging Face project page explaining the KES 0 local-inference setup](docs/screenshots/huggingface-project.jpg)
+![Public Hugging Face project page explaining the KES 0 local-inference setup](https://raw.githubusercontent.com/Uxer-Janine/huggingface-gaia-agent/2438567/docs/screenshots/huggingface-project.jpg)
 
 ### Published evaluation findings
 
-![Published findings showing 20 tasks attempted, 7 returned answers, 10 abstentions and 3 invalid outputs](docs/screenshots/evaluation-findings.jpg)
+![Published findings showing 20 tasks attempted, 7 returned answers, 10 abstentions and 3 invalid outputs](https://raw.githubusercontent.com/Uxer-Janine/huggingface-gaia-agent/2438567/docs/screenshots/evaluation-findings.jpg)
 
 ### Successful GitHub CI run
 
 The capture records the successful evaluation commit `6359d46` ([run #13](https://github.com/Uxer-Janine/huggingface-gaia-agent/actions/runs/50909442344)).
 It is evidence of automated checks, not an official benchmark score.
 
-![GitHub Actions run #13 showing successful unit checks for evaluation commit 6359d46](docs/screenshots/github-ci-success.jpg)
+![GitHub Actions run #13 showing successful unit checks for evaluation commit 6359d46](https://raw.githubusercontent.com/Uxer-Janine/huggingface-gaia-agent/2438567/docs/screenshots/github-ci-success.jpg)
 
 ## Architecture
 
