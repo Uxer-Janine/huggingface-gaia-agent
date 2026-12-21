@@ -4,6 +4,9 @@
 
 - Core virtual environment installed successfully on Python 3.11.7, Windows.
 - `python -m pytest -q`: 26 passed, 4 opt-in network tests skipped.
+
+Follow-up development check: 30 tests passed, 4 network checks skipped. Added
+regressions for exact tool-result references and missing-attachment inference.
 - `python -m pip check`: no broken requirements in the core environment.
 - `python -m compileall -q gaia_agent scripts app.py`: passed.
 - Live integration suite: 3 passed, 1 failed. The failed test is the official
@@ -33,6 +36,11 @@ These are not GAIA questions and this is not an official benchmark score. The
 reversal error demonstrates that correct tool execution alone does not ensure
 faithful final answers. Initial traces are in smoke-initial.json. Full GAIA
 evaluation and any improvement claims remain pending.
+
+The follow-up live synthetic run completed 3/3 correctly, with genuine model/tool
+execution on all three tasks. Exact tool-result references corrected the observed
+reversal inconsistency without embedding a benchmark answer. See smoke-improved.json.
+This remains a synthetic check, not a GAIA accuracy result.
 
 ## Public source and deployment
 

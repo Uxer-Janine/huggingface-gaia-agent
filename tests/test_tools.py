@@ -30,3 +30,10 @@ def test_python_not_executed(tmp_path):
 
 def test_image_requires_configuration(tmp_path):
     with pytest.raises(ValueError,match='vision'): Tools(tmp_path/'image.png').call('inspect_image',{'question':'what?'})
+
+def test_numeric_precision_and_research_boundary():
+    from gaia_agent.tools import format_number,permitted_source
+    assert format_number('123.4','2')=='123.40'
+    assert not permitted_source('https://huggingface.co/datasets/gaia-benchmark/GAIA')
+    assert not permitted_source('https://github.com/student/gaia-agent/answers.json')
+    assert permitted_source('https://www.universetoday.com/astronomy')

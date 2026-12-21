@@ -26,9 +26,9 @@ The Hugging Face Static Space is a project/source mirror; it does not host Pytho
 - [Executed evaluation results and limitations](reports/evaluation.md)
 - [Source synchronization instructions](docs/synchronization.md)
 
-Current evidence: unit tests and initial GitHub CI passed; the real local model
-called tools on all three synthetic smoke tasks and answered two correctly.
-The failed reversal check is documented, not counted as a benchmark success.
+Current evidence: 30 unit tests passed. The initial real-model synthetic checks
+scored 2/3; exact tool-result references improved the follow-up run to 3/3.
+Both runs are documented separately from GAIA benchmark performance.
 
 ## Setup (Windows, Python 3.11)
 

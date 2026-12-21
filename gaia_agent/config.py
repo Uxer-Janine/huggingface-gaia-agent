@@ -13,3 +13,4 @@ class Settings:
     max_steps: int = int(os.getenv('MAX_STEPS', '12'))
     task_timeout: int = int(os.getenv('TASK_TIMEOUT', '600'))
     vision_model: str = os.getenv('VISION_MODEL', '')
+    max_tokens: int = int(os.getenv('MAX_TOKENS', '512'))

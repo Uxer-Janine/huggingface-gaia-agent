@@ -13,16 +13,16 @@ class Model:
     def chat(self, messages, tools=None, model=None, timeout=None):
         s = self.settings
         payload = {'model': model or s.model, 'messages': messages,
-                   'temperature': 0, 'max_tokens': 1600,
+                   'temperature': 0, 'max_tokens': s.max_tokens,
                    'chat_template_kwargs': {'enable_thinking': False}}
         if tools:
             payload['tools'] = tools
             payload['tool_choice'] = 'auto'
         # Do not retry generations automatically: remote retries can duplicate costs.
+        self.calls += 1
         r = requests.post(s.base_url.rstrip('/') + '/chat/completions',
             headers={'Authorization': 'Bearer ' + s.api_key}, json=payload,
             timeout=(10, timeout or s.timeout))
-        self.calls += 1
         if r.status_code >= 400:
             raise RuntimeError(f'Model HTTP {r.status_code}; check endpoint/model configuration')
         d = r.json()

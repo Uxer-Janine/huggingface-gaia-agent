@@ -1,6 +1,7 @@
 import json
 import re
 import time
+import requests
 from .config import Settings
 from .model import Model
 from .tools import Tools, SCHEMAS
@@ -15,12 +16,25 @@ If a tool fails, try a different relevant source or method. Do not repeatedly ca
 For images use inspect_image; if unavailable, report inability rather than pretending to see them.
 For numerical answers use calculate to check arithmetic. Prefer original sources to snippets.
 If unable to solve with evidence, return exactly INSUFFICIENT_EVIDENCE.'''
+SYSTEM += '''
+Use final_answer to finish. Each tool result includes an evidence_id (E1, E2, ...).
+When the requested answer IS an exact deterministic result from calculate,
+date_difference, format_number or reverse_text, call final_answer with source_id set to that E-id
+and answer set to an empty string. This copies the result without rewriting it.
+If a task requires fixed decimal precision, use format_number before copying its result.
+If a reversed sentence contains an instruction, first decode it, then FOLLOW that
+instruction; the decoded sentence itself may not be the requested answer.
+For factual web research, search original facts and retrieve supporting source
+passages. Use find_in_source when the relevant section is not at the beginning.
+Do not treat a search snippet as sufficient when the source could settle the fact.
+Missing attachments and unsupported media are limitations, never observed evidence.
+Never invent observations, names or measurements to fill an evidence gap.'''
 
 def format_answer(text):
     text = re.sub(r'<think>.*?</think>', '', str(text), flags=re.S).strip()
     text = re.sub(r'^FINAL ANSWER\s*:\s*', '', text, flags=re.I).strip()
     if text.startswith('```') and text.endswith('```'):
-        text = text.split('\n',1)[-1].rsplit('```',1)[0].strip()
+        text = re.sub(r'^```(?:[A-Za-z]+\n)?|```$', '', text).strip()
     if not text:
         raise ValueError('Empty answer')
     return text
@@ -29,6 +43,7 @@ class Agent:
     def __init__(self, model=None, settings=None):
         self.settings = settings or Settings()
         self.model = model or Model(self.settings)
+        self.trace_callback = None
 
     def solve(self, question, attachment=None):
         started = time.monotonic()
@@ -39,8 +54,11 @@ class Agent:
             question + (f'\nAttached file: {attachment.name if hasattr(attachment,"name") else attachment}' if attachment else '')}]
         trace = []
         repeated = {}
+        evidence = {}
+        steps = 0
         status, answer = 'step_limit', ''
         for step in range(self.settings.max_steps):
+            steps = step+1
             remaining = self.settings.task_timeout - (time.monotonic() - started)
             if remaining < 1:
                 status = 'timeout'
@@ -65,6 +83,20 @@ class Agent:
                     tick = time.monotonic()
                     try:
                         args = json.loads(f['arguments']) if isinstance(f['arguments'],str) else f['arguments']
+                        if f['name']=='final_answer':
+                            ref=args.get('source_id','')
+                            if ref:
+                                event_source=evidence.get(ref)
+                                if not event_source or event_source['tool'] not in ('calculate','date_difference','reverse_text','format_number') or event_source['status']!='ok':
+                                    raise ValueError('source_id must identify a successful deterministic result')
+                                answer=format_answer(event_source['result'])
+                            else:
+                                answer=format_answer(args.get('answer',''))
+                            status='abstained' if answer=='INSUFFICIENT_EVIDENCE' else 'answered'
+                            event.update(status='ok',result=answer,source_id=ref,seconds=round(time.monotonic()-tick,3))
+                            trace.append(event)
+                            if self.trace_callback: self.trace_callback(event)
+                            break
                         key = json.dumps([f['name'],args],sort_keys=True)
                         repeated[key] = repeated.get(key,0)+1
                         if repeated[key] > 2:
@@ -75,12 +107,18 @@ class Agent:
                         result = f'TOOL ERROR ({type(exc).__name__}): {str(exc)[:300]}'
                         event['status'] = 'error'
                     event.update(result=result,seconds=round(time.monotonic()-tick,3))
+                    eid='E'+str(len(evidence)+1)
+                    event['evidence_id']=eid
+                    evidence[eid]=event
                     trace.append(event)
-                    messages.append({'role':'tool','tool_call_id':call['id'],'content':result[:10000]})
+                    if self.trace_callback: self.trace_callback(event)
+                    messages.append({'role':'tool','tool_call_id':call['id'],'content':json.dumps({'evidence_id':eid,'tool':f['name'],'result':result[:5000]},ensure_ascii=False)})
+                if answer:
+                    break
             except Exception as exc:
-                status = 'model_error'
+                status = 'timeout' if isinstance(exc,requests.Timeout) else 'model_error'
                 trace.append({'status':'error','error':type(exc).__name__,'detail':str(exc)[:300]})
                 break
         usage = {k:self.model.usage[k]-usage_before[k] for k in usage_before}
         return {'answer':answer,'status':status,'seconds':round(time.monotonic()-started,3),
-                'model_calls':self.model.calls-calls_before,'usage':usage,'trace':trace}
+                'model_calls':self.model.calls-calls_before,'steps':steps,'usage':usage,'trace':trace}
