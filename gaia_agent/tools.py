@@ -94,6 +94,7 @@ SCHEMAS = [
     schema('read_attachment', 'Read the attached PDF, spreadsheet, document, text, or Python source. Does not execute code.', {}),
     schema('reverse_text', 'Reverse text when a question contains reversed writing.', {'text': 'Text to reverse'}),
     schema('inspect_image', 'Ask the configured vision model about the attached image.', {'question': 'Specific image question'}),
+    schema('transcribe_audio', 'Transcribe the attached audio using optional local Whisper. Requires audio extras.', {}),
 ]
 
 class Tools:
@@ -110,6 +111,17 @@ class Tools:
             if not self.attachment:
                 raise ValueError('No attachment for this task')
             return read_document(self.attachment)
+        if name == 'transcribe_audio':
+            if not self.attachment or self.attachment.suffix.lower() not in ('.mp3','.wav','.m4a'):
+                raise ValueError('No supported attached audio')
+            try:
+                from faster_whisper import WhisperModel
+            except ImportError as exc:
+                raise ValueError('Install requirements-audio.txt for local audio transcription') from exc
+            whisper = WhisperModel('tiny.en',device='cpu',compute_type='int8',cpu_threads=4,
+                download_root=str(Path('.runtime')/'whisper'))
+            segments,_ = whisper.transcribe(str(self.attachment),beam_size=5)
+            return ' '.join(s.text for s in segments)[:24000]
         if name == 'inspect_image':
             if not self.attachment or self.attachment.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
                 raise ValueError('No supported attached image')

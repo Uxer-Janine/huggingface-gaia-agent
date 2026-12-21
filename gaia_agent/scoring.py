@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from pathlib import Path
 from .http import download, session
@@ -25,7 +26,14 @@ def attachment(item, directory):
     p = Path(directory) / (task_id+suffix)
     p.parent.mkdir(parents=True,exist_ok=True)
     if not p.exists():
-        body,_,_ = download(API+'/files/'+task_id)
+        # Optional user-authorized originals, copied privately from the gated
+        # dataset. Never load metadata/parquet files containing answer labels.
+        originals = os.getenv('GAIA_ATTACHMENTS_DIR')
+        source = Path(originals)/(task_id+suffix) if originals else None
+        if source and source.is_file():
+            body=source.read_bytes()
+        else:
+            body,_,_ = download(API+'/files/'+task_id)
         p.write_bytes(body)
     return p
 

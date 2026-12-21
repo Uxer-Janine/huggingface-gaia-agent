@@ -1,0 +1,59 @@
+# Evaluation record
+
+## Executed checks
+
+- Core virtual environment installed successfully on Python 3.11.7, Windows.
+- `python -m pytest -q`: 25 passed, 4 opt-in network tests skipped.
+- `python -m pip check`: no broken requirements in the core environment.
+- `python -m compileall -q gaia_agent scripts app.py`: passed.
+- Live integration suite: 3 passed, 1 failed. The failed test is the official
+  spreadsheet attachment endpoint returning 404, not a local parser failure.
+- Separate probes confirmed all five official file endpoints return 404.
+- Official schema and all 20 question records fetched successfully.
+- Web search and public HTML retrieval passed live integration checks.
+- Synthetic XLSX and DOCX fixtures parsed successfully.
+- Tool orchestration tests use deterministic fake model responses, not genuine
+  model inference. They prove control flow, not benchmark capability.
+
+## Current inference status
+
+Portable llama.cpp Windows CPU executable runs and reports build 13559.
+The official Qwen3-4B-Q4_K_M GGUF download is in progress. Actual model loading,
+tool-calling reliability, and full agent evaluation remain unverified until it
+finishes. A complete SHA256 check is required before loading the model.
+
+## Public source and deployment
+
+Source: https://github.com/Uxer-Janine/huggingface-gaia-agent
+
+Code has been pushed and independently observed in the browser. GitHub Actions
+was queued at the last check; this is not recorded as a CI pass.
+
+Hugging Face account Makorre1 is authenticated in Chrome. No public existing
+Spaces were listed. Gradio/Docker creation requires a paid plan for this account.
+No Space was created and no paid resources were enabled. Static/local-only
+certificate acceptance remains unconfirmed.
+
+## Known blockers and limits
+
+- Original GAIA attachment access requires dataset conditions and sharing the HF
+  primary email/username with dataset authors. User approval is pending.
+- Original attachment access without authentication returned 401. The program
+  supports a private folder of authorized originals; no labels are needed.
+- Text-only model cannot interpret chess images; a vision backend is optional.
+- Optional local audio transcription is implemented but not installed/tested yet.
+- Video processing is not implemented.
+- Python source attachments are read, never executed. Large documents may truncate.
+- A small CPU model may fail complex multi-hop reasoning; no performance target
+  is asserted before an actual official score.
+
+## Official submission and certificate
+
+No answers have been officially submitted. Official score: not available.
+No certificate has been requested or earned. No claims of a 35% result are made.
+POST /submit both scores and updates the leaderboard, so it requires the user's
+final approval after reviewing outputs and a real public Space code URL.
+
+After a qualifying score and leaderboard verification, the user must sign into
+https://huggingface.co/spaces/agents-course/Unit4-Final-Certificate and confirm
+the exact printed name. Certificate issuance/download must then be verified.

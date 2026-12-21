@@ -45,7 +45,7 @@ def fetch(bounds):
 
 if not target.exists() or target.stat().st_size!=size:
     bounds=[(a,min(a+chunk_size,size)-1) for a in range(start,size,chunk_size)]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         files=list(pool.map(fetch,bounds))
     with target.open('wb') as out:
         for p in ([prefix] if prefix.exists() else [])+files:

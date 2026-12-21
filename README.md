@@ -32,7 +32,7 @@ Never commit `.env`, model weights, downloaded task files, or private traces.
 
 ## Local inference
 
-The tested target is Qwen/Qwen3-4B-GGUF, Qwen3-4B-Q4_K_M.gguf, on CPU with
+The initial target is Qwen/Qwen3-4B-GGUF, Qwen3-4B-Q4_K_M.gguf, on CPU with
 llama.cpp's OpenAI-compatible server. These are separate projects with their own licenses.
 Download Windows CPU binaries only from https://github.com/ggml-org/llama.cpp/releases
 and model weights from https://huggingface.co/Qwen/Qwen3-4B-GGUF .
@@ -54,7 +54,9 @@ endpoint or a supported in-Space model runtime. Do not expose the laptop publicl
 An OpenAI-compatible provider can instead be configured with MODEL_BASE_URL,
 MODEL_NAME and MODEL_API_KEY. No paid provider is enabled automatically.
 VISION_MODEL optionally enables image inspection; the default Qwen text model
-cannot see images. Audio/video are currently unsupported and must be reported honestly.
+cannot see images. Optional `requirements-audio.txt` enables local Whisper audio
+transcription (downloads tiny.en on first use). Video processing is unsupported.
+Optional components are not claimed tested until recorded in the evaluation report.
 
 ## Architecture
 
@@ -86,6 +88,10 @@ Optional per-million input/output prices yield a transparent model-cost estimate
 local CPU electricity is not included. Timeouts are bounded per request and between
 steps; a running retrieval can exceed the task deadline by its own request timeout.
 Large documents are truncated; scanned PDFs need OCR not included by default.
+If the official file endpoint returns 404, authorized original attachments can be
+placed in a private directory and configured through GAIA_ATTACHMENTS_DIR. Use only
+the five exact task files; never fetch dataset metadata containing answer labels or
+publish gated dataset material.
 
 The official API exposes `/questions`, `/random-question`, `/files/{task_id}`,
 and `/submit`. Live schema is recorded under reports/. Submission requires a
