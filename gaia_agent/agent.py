@@ -52,7 +52,7 @@ def recover_text_tool_call(message,step):
     name,args=None,None
     # Decode a single JSON object; never execute text or unknown tool names.
     candidates=[text]
-    match=re.search(r'(?:^|\n)([a-z_]+)\s*\n(\{.*)',text,re.S)
+    match=re.search(r'(?:^|\n)\s*([a-z_]+)\s*\n(\{.*)',text,re.S)
     if match and match.group(1) in allowed:
         name=match.group(1); candidates=[match.group(2)]
     for raw in candidates:

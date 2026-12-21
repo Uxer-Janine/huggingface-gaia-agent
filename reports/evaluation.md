@@ -1,89 +1,82 @@
-# Evaluation record
+# Evaluation results
 
-## Executed checks
+The full official 20-question Unit 4 set was executed through the local model.
+Seven targeted reruns followed authenticated attachment recovery and protocol fixes.
+No official submission was sent. Accuracy and certification eligibility are unknown.
 
-- Core virtual environment installed successfully on Python 3.11.7, Windows.
-- `python -m pytest -q`: 26 passed, 4 opt-in network tests skipped.
+| Final operational outcome | Tasks |
+| --- | ---: |
+| Model returned answer text | 7 |
+| Abstained / insufficient evidence | 10 |
+| Invalid output | 3 |
+| Total genuinely attempted | 20 |
 
-Follow-up development check: 30 tests passed, 4 network checks skipped. Added
-regressions for exact tool-result references and missing-attachment inference.
-- `python -m pip check`: no broken requirements in the core environment.
-- `python -m compileall -q gaia_agent scripts app.py`: passed.
-- Live integration suite: 3 passed, 1 failed. The failed test is the official
-  spreadsheet attachment endpoint returning 404, not a local parser failure.
-- Separate probes confirmed all five official file endpoints return 404.
-- Official schema and all 20 question records fetched successfully.
-- Web search and public HTML retrieval passed live integration checks.
-- Synthetic XLSX and DOCX fixtures parsed successfully.
-- Tool orchestration tests use deterministic fake model responses, not genuine
-  model inference. They prove control flow, not benchmark capability.
+**Seven returned answers does not mean seven correct answers or 35% accuracy.**
+Returned text still includes unsupported or placeholder-like content. Invalid outputs
+include unexecuted tool protocol and an echoed answer template. This evaluation is
+not ready for a certification claim or an unreviewed submission.
 
-## Current inference status
+The latest record per task totals 72 model calls and 2,497.970 seconds. The complete
+v2 attempt log contains 27 attempts, 92 model calls and 3,185.377 seconds, including
+superseded reruns. Readiness probes and an earlier interrupted four-task baseline
+are outside these totals. The final dataset is a mixture of preserved original
+attempts and explicit targeted reruns, not a fresh run of every task on final HEAD.
 
-Portable llama.cpp Windows CPU executable runs and reports build 13559.
-The official Qwen3-4B-Q4_K_M GGUF download completed and its SHA256 matched the
-repository's LFS metadata (see model-integrity.json). The CPU model loaded and
-completed genuine local tool calls. Initial synthetic checks:
+All five authorized attachments are now present privately. The three previously
+missing files were downloaded through the authenticated Hugging Face SDK using
+only their exact attachment paths. No dataset answer labels were retrieved.
+Both recovered audio tasks used local faster-whisper tiny.en CPU transcription;
+one also used deterministic text reversal. The chess image task attempted the
+image tool and abstained because no vision model is configured.
 
-| Task | Tool result | Model's final output | Result |
-| --- | --- | --- | --- |
-| `(17+25)*3` | `126` | `126` | Passed |
-| Reverse `abcde` | `edcba` | `cbaed` | Failed |
-| Days from 2024-02-28 to 2024-03-01 | `2` | `2` | Passed |
+## Improvements and validation
 
-Initial result: 2/3 synthetic tasks correct, all three used the intended tool.
-These are not GAIA questions and this is not an official benchmark score. The
-reversal error demonstrates that correct tool execution alone does not ensure
-faithful final answers. Initial traces are in smoke-initial.json. Full GAIA
-evaluation and any improvement claims remain pending.
+- Exact deterministic tool references fixed the observed synthetic reversal error.
+- Whitelisted plain-text/JSON tool requests are recovered instead of submitted as text.
+- Successful factual source references can accompany literal answers without copying entire sources.
+- Refusals are classified as abstentions. Historical outputs were validated offline
+  with raw text preserved; this validation is not counted as new inference.
+- The runner checkpoints all attempts, supports explicit targeted reruns, and
+  genuinely invokes the model even when an attachment is unavailable.
+- Local suite: **41 passed, 4 opt-in network tests skipped**.
+- Core plus installed audio environment: `pip check` found no broken requirements.
+- Python compilation passed. Recent GitHub Actions runs passed.
+- Synthetic live-model checks improved from 2/3 to 3/3. These are separate from
+  GAIA performance; see smoke-initial.json and smoke-improved.json.
 
-The follow-up live synthetic run completed 3/3 correctly, with genuine model/tool
-execution on all three tasks. Exact tool-result references corrected the observed
-reversal inconsistency without embedding a benchmark answer. See smoke-improved.json.
-This remains a synthetic check, not a GAIA accuracy result.
+## Reproducibility and privacy
 
-## Public source and deployment
+Inference used official Qwen3-4B-Q4_K_M GGUF through a loopback llama.cpp CPU
+server. The model SHA256 was verified; see model-integrity.json. Dependencies,
+setup and architecture are documented in the README and docs directory.
 
-Source: https://github.com/Uxer-Janine/huggingface-gaia-agent
+Private review artifacts are under `runs/gaia-full-v2/`: review.md, results.json,
+attempts.jsonl, questions.json, candidate-submission.json and submission-review.json.
+They contain gated task material and must not be published. Original outputs are
+preserved in private backups and raw_answer fields. Public gaia-operational.json
+contains aggregate counts only. `.gitignore` excludes credentials, runtime,
+attachments and private evaluation folders; the public source audit found no secrets.
 
-Code has been pushed and independently observed in the browser. Both initial
-GitHub Actions runs completed successfully. Gradio 6.34.0 installed and the local
-UI returned HTTP 200; its question, attachment, solve, answer and trace controls
-were independently verified in Chrome. Dependency compatibility check passed.
+GitHub is canonical; the free Hugging Face Static Space mirrors the tracked source.
+The static page does not host inference. Its extra initial style.css is unrelated
+to canonical source. Use scripts/verify-mirror.py for pinned, byte-level comparison.
+The local HF token can read the dataset but lacks source write permission; source
+synchronization used the existing authenticated browser session instead.
 
-Hugging Face account Makorre1 is authenticated in Chrome. No public existing
-Spaces were listed. Gradio/Docker creation requires a paid plan for this account.
-The free public Static Space was created at
-https://huggingface.co/spaces/Makorre1/huggingface-gaia-agent . All 42 tracked files
-were mirrored through the web editor and compared against GitHub commit 63cb8f9:
-42/42 matched byte-for-byte. The project page was independently observed running.
-No paid resources
-were enabled. Static/local-only certificate acceptance remains unconfirmed.
+## Limitations and certification
 
-## Known blockers and limits
+The small CPU model is unreliable on multi-hop research and exact formatting.
+Search/retrieval errors, limited context, transcription mistakes and unsupported
+visual/video tasks remain. No visual model or video-frame processing is configured.
+Python attachments are read as source rather than executed. Successful tool calls
+and cited source identifiers do not establish factual correctness.
 
-- User explicitly approved the GAIA dataset conditions; they were accepted for
-  Makorre1. The original spreadsheet and Python files were downloaded privately
-  and parsed successfully. No dataset answer metadata was retrieved.
-- The audio attachment CDN URL was blocked by Chrome with ERR_BLOCKED_BY_CLIENT.
-  The blocked page was preserved for a manual step; no browser protection was bypassed.
-- The two remaining MP3 attachments and chess PNG still need private local copies.
-- Original attachment access without authentication returned 401. The program
-  supports a private folder of authorized originals; no labels are needed.
-- Text-only model cannot interpret chess images; a vision backend is optional.
-- Optional local audio transcription is implemented but not installed/tested yet.
-- Video processing is not implemented.
-- Python source attachments are read, never executed. Large documents may truncate.
-- A small CPU model may fail complex multi-hop reasoning; no performance target
-  is asserted before an actual official score.
+No paid inference, hosting, credits, subscription or hardware upgrade was enabled.
+Additional project expenditure: **KES 0**. Existing internet and CPU electricity
+are not metered by this project.
 
-## Official submission and certificate
-
-No answers have been officially submitted. Official score: not available.
-No certificate has been requested or earned. No claims of a 35% result are made.
-POST /submit both scores and updates the leaderboard, so it requires the user's
-final approval after reviewing outputs and a real public Space code URL.
-
-After a qualifying score and leaderboard verification, the user must sign into
-https://huggingface.co/spaces/agents-course/Unit4-Final-Certificate and confirm
-the exact printed name. Certificate issuance/download must then be verified.
+No official score or certificate has been earned. The exact private candidate is
+for review only and includes unresolved outputs. Explicit user approval is still
+required before any scoring/leaderboard POST. Free Static-source acceptance has
+not been verified by an official submission; see certification.md. If payment
+becomes mandatory, stop before that stage.

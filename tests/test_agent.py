@@ -65,7 +65,7 @@ def test_json_tool_wrapper_and_extra_closing_brace():
 
 
 def test_prose_before_final_tool_and_refusal_calibration():
-    m=FakeModel([{'role':'assistant','content':'My conclusion follows.\nfinal_answer\n{"answer":"42","source_id":""}'}])
+    m=FakeModel([{'role':'assistant','content':'My conclusion follows.\n final_answer\n{"answer":"42","source_id":""}'}])
     assert Agent(m).solve('task')['answer']=='42'
     assert format_answer('I cannot determine this from the evidence.')=='INSUFFICIENT_EVIDENCE'
     assert format_answer('Missing observations: INSUFFICIENT_EVIDENCE')=='INSUFFICIENT_EVIDENCE'

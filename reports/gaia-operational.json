@@ -1,0 +1,27 @@
+{
+  "evaluation": "Official Unit 4 question set, local execution only",
+  "tasks_processed": 20,
+  "inference_attempted": 20,
+  "statuses": {
+    "answered": 7,
+    "abstained": 10,
+    "timeout": 0,
+    "step_limit": 0,
+    "model_error": 0,
+    "invalid_output": 3
+  },
+  "model_calls": 72,
+  "seconds": 2497.97,
+  "tasks_with_missing_attachments": 0,
+  "tasks_with_successful_source_retrieval": 7,
+  "tool_errors": 25,
+  "official_score": null,
+  "exact_match_accuracy": null,
+  "submission_sent": false,
+  "model_service_cost_kes": 0,
+  "quality_note": "Answered is an operational status, not a correctness judgment. Private task content, answers and traces are excluded.",
+  "recorded_attempts_including_reruns": 27,
+  "all_attempts_model_calls": 92,
+  "all_attempts_seconds": 3185.377,
+  "submission_ready": false
+}

@@ -26,9 +26,14 @@ The Hugging Face Static Space is a project/source mirror; it does not host Pytho
 - [Executed evaluation results and limitations](reports/evaluation.md)
 - [Source synchronization instructions](docs/synchronization.md)
 
-Current evidence: 40 unit tests passed; four opt-in network tests skipped. The initial real-model synthetic checks
+Current evidence: 41 unit tests passed; four opt-in network tests skipped. The initial real-model synthetic checks
 scored 2/3; exact tool-result references improved the follow-up run to 3/3.
 Both runs are documented separately from GAIA benchmark performance.
+The complete 20-task local GAIA evaluation and seven targeted reruns produced
+7 returned answers, 10 abstentions and 3 invalid outputs after validation.
+These counts are not accuracy; returned answers still require evidence review.
+All five attachments are available privately. Both audio attachments were processed
+with local Whisper. No official score or certificate is claimed.
 
 ## Architecture
 
