@@ -18,16 +18,22 @@
 ## Current inference status
 
 Portable llama.cpp Windows CPU executable runs and reports build 13559.
-The official Qwen3-4B-Q4_K_M GGUF download is in progress. Actual model loading,
+The official Qwen3-4B-Q4_K_M GGUF download is in progress (about 58% at handoff). Actual model loading,
 tool-calling reliability, and full agent evaluation remain unverified until it
 finishes. A complete SHA256 check is required before loading the model.
+The local verification script is waiting for that integrity record, then will
+start the loopback-only server and run three synthetic inference/tool checks.
+This queued work is not counted as a passed test. Its outputs will be under
+`runs/smoke/results.json`; server logs are under `.runtime/`.
 
 ## Public source and deployment
 
 Source: https://github.com/Uxer-Janine/huggingface-gaia-agent
 
-Code has been pushed and independently observed in the browser. GitHub Actions
-was queued at the last check; this is not recorded as a CI pass.
+Code has been pushed and independently observed in the browser. Both initial
+GitHub Actions runs completed successfully. Gradio 6.34.0 installed and the local
+UI returned HTTP 200; its question, attachment, solve, answer and trace controls
+were independently verified in Chrome. Dependency compatibility check passed.
 
 Hugging Face account Makorre1 is authenticated in Chrome. No public existing
 Spaces were listed. Gradio/Docker creation requires a paid plan for this account.
@@ -36,8 +42,12 @@ certificate acceptance remains unconfirmed.
 
 ## Known blockers and limits
 
-- Original GAIA attachment access requires dataset conditions and sharing the HF
-  primary email/username with dataset authors. User approval is pending.
+- User explicitly approved the GAIA dataset conditions; they were accepted for
+  Makorre1. The original spreadsheet and Python files were downloaded privately
+  and parsed successfully. No dataset answer metadata was retrieved.
+- The audio attachment CDN URL was blocked by Chrome with ERR_BLOCKED_BY_CLIENT.
+  The blocked page was preserved for a manual step; no browser protection was bypassed.
+- The two remaining MP3 attachments and chess PNG still need private local copies.
 - Original attachment access without authentication returned 401. The program
   supports a private folder of authorized originals; no labels are needed.
 - Text-only model cannot interpret chess images; a vision backend is optional.

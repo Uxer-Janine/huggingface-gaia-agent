@@ -2,7 +2,10 @@ import json
 import os
 import re
 from pathlib import Path
+from dotenv import load_dotenv
 from .http import download, session
+
+load_dotenv()
 
 API = 'https://agents-course-unit4-scoring.hf.space'
 

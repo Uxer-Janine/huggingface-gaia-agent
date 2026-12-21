@@ -2,6 +2,9 @@
 import argparse
 from pathlib import Path
 from huggingface_hub import HfApi
+from dotenv import load_dotenv
+
+load_dotenv()
 
 p=argparse.ArgumentParser()
 p.add_argument('--space',required=True)

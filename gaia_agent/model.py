@@ -25,4 +25,6 @@ class Model:
         d = r.json()
         for k in self.usage:
             self.usage[k] += d.get('usage', {}).get(k, 0)
+        if d['choices'][0].get('finish_reason')=='length':
+            raise RuntimeError('Model generation truncated at token limit; no partial answer accepted')
         return d['choices'][0]['message']

@@ -14,7 +14,8 @@ def test_live_schema_and_questions():
     assert len(q)==20
     assert all('task_id' in x and 'question' in x and 'answer' not in x for x in q)
 
-def test_live_attachment(tmp_path):
+def test_live_attachment(tmp_path,monkeypatch):
+    monkeypatch.delenv('GAIA_ATTACHMENTS_DIR',raising=False)
     q=next(x for x in scoring.questions() if x.get('file_name','').endswith('.xlsx'))
     p=scoring.attachment(q,tmp_path)
     assert p.read_bytes()[:2]==b'PK'
