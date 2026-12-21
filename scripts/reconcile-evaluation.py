@@ -3,6 +3,7 @@ No inference, factual answer generation or official submission occurs here.
 """
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
@@ -15,6 +16,9 @@ def reconcile(record):
     clean=format_answer(original)
     calls=recover_text_tool_call({'content':original},0).get('tool_calls',[])
     status='abstained' if clean=='INSUFFICIENT_EVIDENCE' else 'answered'
+    form=re.search(r'in the form (.+?)(?:, use|[.;]|$)',record.get('question',''),re.I)
+    if form and clean.casefold()==form.group(1).strip().casefold():
+        status='invalid_output'; clean=''
     if calls:
         # Old unexecuted protocol is not a valid benchmark answer. Preserve it
         # for review rather than pretending a historical tool call executed.

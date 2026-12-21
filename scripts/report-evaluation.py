@@ -32,7 +32,15 @@ def main():
     if len(ids)!=len(set(ids)) or set(ids)!={q['task_id'] for q in questions}:
         raise SystemExit('Full question coverage is required before preparing review artifacts')
     write_summary(run,records,len(questions))
+    review=run/'review.md'
+    with review.open('a',encoding='utf-8') as f:
+        f.write('\n\n## Review caution\n\nAnswered means the model returned text, not that the answer is correct. Inspect source support, requested formatting, transcription accuracy, and any placeholder-like responses before considering submission. Invalid outputs and failures remain unresolved. Original outputs are preserved in raw_answer and private attempt logs.\n')
     summary=public_summary(records)
+    attempts=[json.loads(line) for line in (run/'attempts.jsonl').read_text('utf-8').splitlines() if line.strip()] if (run/'attempts.jsonl').exists() else records
+    summary['recorded_attempts_including_reruns']=len(attempts)
+    summary['all_attempts_model_calls']=sum(r.get('model_calls',0) for r in attempts)
+    summary['all_attempts_seconds']=round(sum(r.get('seconds',0) for r in attempts),3)
+    summary['submission_ready']=False
     save(args.public,summary)
     payload={'username':'Makorre1',
         'agent_code':'https://huggingface.co/spaces/Makorre1/huggingface-gaia-agent/tree/main',
@@ -40,6 +48,7 @@ def main():
     save(run/'candidate-submission.json',payload)
     save(run/'submission-review.json',{'submission_sent':False,'approval_required':True,
         'candidate_file':'candidate-submission.json','total_answers':len(ids),
+        'submission_ready':False,'reason':'Unresolved outputs and correctness require review; certification readiness is unverified',
         'abstentions_or_failures':sum(r['status']!='answered' for r in records),
         'space_sdk':'static','official_static_acceptance_verified':False})
     print(json.dumps(summary,indent=2))
