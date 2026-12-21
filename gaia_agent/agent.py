@@ -37,6 +37,8 @@ def format_answer(text):
     text = re.sub(r'^FINAL ANSWER\s*:\s*', '', text, flags=re.I).strip()
     if text.startswith('```') and text.endswith('```'):
         text = re.sub(r'^```(?:[A-Za-z]+\n)?|```$', '', text).strip()
+    if 'INSUFFICIENT_EVIDENCE' in text or re.search(r"(?i)\b(i cannot|i can't|i am unable|i'm unable|cannot determine|cannot provide|expected task attachment is unavailable|provided evidence does not)\b",text):
+        return 'INSUFFICIENT_EVIDENCE'
     if not text:
         raise ValueError('Empty answer')
     return text
@@ -45,13 +47,28 @@ def recover_text_tool_call(message,step):
     """Recover a whitelisted tool request emitted as plain text by a local model."""
     if message.get('tool_calls'): return message
     text=(message.get('content') or '').strip()
-    match=re.fullmatch(r'([a-z_]+)\s*\n(\{.*\})',text,re.S)
-    if not match: return message
-    name,raw=match.groups()
     allowed={s['function']['name'] for s in SCHEMAS}
-    if name not in allowed: return message
-    args=json.loads(raw)
-    if not isinstance(args,dict): raise ValueError('Tool arguments must be an object')
+    name,args=None,None
+    # Decode a single JSON object; never execute text or unknown tool names.
+    candidates=[text]
+    match=re.search(r'(?:^|\n)([a-z_]+)\s*\n(\{.*)',text,re.S)
+    if match and match.group(1) in allowed:
+        name=match.group(1); candidates=[match.group(2)]
+    for raw in candidates:
+        try:
+            obj,end=json.JSONDecoder().raw_decode(raw)
+        except ValueError:
+            continue
+        if raw[end:].strip().strip('}'):
+            continue
+        if name:
+            args=obj
+        elif isinstance(obj,dict):
+            f=obj.get('function',obj)
+            name=f.get('name'); args=f.get('arguments')
+            if isinstance(args,str): args=json.loads(args)
+        break
+    if name not in allowed or not isinstance(args,dict): return message
     return {'role':'assistant','content':None,'tool_calls':[{'id':f'recovered_{step}',
         'type':'function','function':{'name':name,'arguments':json.dumps(args)}}]}
 
@@ -104,12 +121,15 @@ class Agent:
                             ref=args.get('source_id','')
                             if ref:
                                 event_source=evidence.get(ref)
-                                if not event_source or event_source['tool'] not in ('calculate','date_difference','reverse_text','format_number') or event_source['status']!='ok':
-                                    raise ValueError('source_id must identify a successful deterministic result')
+                                if not event_source or event_source['status']!='ok':
+                                    raise ValueError('source_id must identify successful evidence')
                                 if event_source['tool']=='reverse_text' and not re.search(r'\breverse\b|reverse_text',question,re.I):
                                     if re.search(r'\b(write|calculate|return|answer)\b',event_source['result'],re.I):
                                         raise ValueError('Decoded text contains a task instruction. Follow it; do not copy the instruction as the answer.')
-                                answer=format_answer(event_source['result'])
+                                if event_source['tool'] in ('calculate','date_difference','reverse_text','format_number'):
+                                    answer=format_answer(event_source['result'])
+                                else:
+                                    answer=format_answer(args.get('answer',''))
                             else:
                                 answer=format_answer(args.get('answer',''))
                             status='abstained' if answer=='INSUFFICIENT_EVIDENCE' else 'answered'

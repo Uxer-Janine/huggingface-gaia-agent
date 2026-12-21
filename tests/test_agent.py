@@ -57,3 +57,20 @@ def test_decoded_instruction_is_not_copied_as_answer():
         call('final_answer',{'source_id':'E3','answer':''})])
     r=Agent(m).solve('Decode this task and follow the instruction')
     assert r['answer']=='5' and r['trace'][1]['status']=='error'
+
+
+def test_json_tool_wrapper_and_extra_closing_brace():
+    m=FakeModel([{'role':'assistant','content':'{"name":"final_answer","arguments":{"answer":"42","source_id":""}}}'}])
+    assert Agent(m).solve('task')['answer']=='42'
+
+
+def test_prose_before_final_tool_and_refusal_calibration():
+    m=FakeModel([{'role':'assistant','content':'My conclusion follows.\nfinal_answer\n{"answer":"42","source_id":""}'}])
+    assert Agent(m).solve('task')['answer']=='42'
+    assert format_answer('I cannot determine this from the evidence.')=='INSUFFICIENT_EVIDENCE'
+    assert format_answer('Missing observations: INSUFFICIENT_EVIDENCE')=='INSUFFICIENT_EVIDENCE'
+
+
+def test_factual_reference_is_provenance_not_copied_document():
+    m=FakeModel([call('reverse_text',{'text':'abc'}),call('final_answer',{'source_id':'E1','answer':''})])
+    assert Agent(m).solve('Reverse abc')['answer']=='cba'
