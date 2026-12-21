@@ -1,0 +1,117 @@
+---
+title: GAIA Research Agent
+emoji: 🔎
+colorFrom: indigo
+colorTo: blue
+sdk: gradio
+app_file: app.py
+pinned: false
+license: mit
+---
+
+# GAIA Research Agent
+
+A local-first tool-using agent for the Hugging Face Agents Course Unit 4.
+It searches and reads public sources, processes attachments, checks arithmetic,
+and saves auditable evaluation traces. No benchmark answers are embedded in code.
+This project has not earned a certificate or received an official score yet.
+
+## Setup (Windows, Python 3.11)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-core.lock.txt
+# Optional browser UI and deployment tools:
+.\.venv\Scripts\python -m pip install -r requirements-ui.txt
+Copy-Item .env.example .env
+```
+
+For another platform use its Python virtual environment executable. requirements.txt
+contains supported ranges; requirements-core.lock.txt records the tested core environment.
+Never commit `.env`, model weights, downloaded task files, or private traces.
+
+## Local inference
+
+The tested target is Qwen/Qwen3-4B-GGUF, Qwen3-4B-Q4_K_M.gguf, on CPU with
+llama.cpp's OpenAI-compatible server. These are separate projects with their own licenses.
+Download Windows CPU binaries only from https://github.com/ggml-org/llama.cpp/releases
+and model weights from https://huggingface.co/Qwen/Qwen3-4B-GGUF .
+Extract the runtime to `.runtime/llama/` and put the model in `.runtime/`.
+`python scripts/download-model.py` downloads the official GGUF with resumable
+range requests and verifies its SHA256 against Hugging Face metadata.
+
+```powershell
+.\scripts\start-local.ps1
+.\.venv\Scripts\python -m gaia_agent.cli solve "What is (17+25)*3?"
+.\.venv\Scripts\python app.py
+```
+
+The server binds only to 127.0.0.1:8081. To stop it use `Stop-Process -Id <printed ID>`.
+The local Gradio UI binds to 127.0.0.1:7860. A hosted Space cannot connect to your
+laptop's loopback server: hosting needs a separately configured reachable inference
+endpoint or a supported in-Space model runtime. Do not expose the laptop publicly.
+
+An OpenAI-compatible provider can instead be configured with MODEL_BASE_URL,
+MODEL_NAME and MODEL_API_KEY. No paid provider is enabled automatically.
+VISION_MODEL optionally enables image inspection; the default Qwen text model
+cannot see images. Audio/video are currently unsupported and must be reported honestly.
+
+## Architecture
+
+`gaia_agent.agent` implements a bounded function-calling loop. `tools` handles
+search, public-page/PDF retrieval, read-only PDF/DOCX/XLSX/text/source extraction,
+arithmetic, dates, reversed text, and optional vision. `model` talks to a configured
+OpenAI-compatible endpoint. `scoring` implements official question/file retrieval,
+payload validation, and an explicitly gated submission. `cli` checkpoints every task.
+
+There is no arbitrary Python execution tool. Attached Python is read as source.
+Retrieval rejects private-network URLs and caps file sizes. Retrieved content is
+untrusted; the model is instructed to ignore embedded instructions. This reduces
+risk but does not constitute a complete prompt-injection or DNS-rebinding defense.
+Use trusted local users only: the UI is not a hardened public multi-tenant service.
+
+## Evaluation and submission
+
+```powershell
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m gaia_agent.cli fetch
+.\.venv\Scripts\python -m gaia_agent.cli evaluate --output runs/local
+# Resume keeps answered tasks, retries failed/abstained tasks.
+.\.venv\Scripts\python -m gaia_agent.cli evaluate --output runs/local --resume
+```
+
+`results.json` contains answers, tool evidence, statuses, latency, calls and usage.
+`summary.json` contains operational results, not an estimated benchmark score.
+Optional per-million input/output prices yield a transparent model-cost estimate;
+local CPU electricity is not included. Timeouts are bounded per request and between
+steps; a running retrieval can exceed the task deadline by its own request timeout.
+Large documents are truncated; scanned PDFs need OCR not included by default.
+
+The official API exposes `/questions`, `/random-question`, `/files/{task_id}`,
+and `/submit`. Live schema is recorded under reports/. Submission requires a
+verified username, real public Space code URL, and one output per task.
+Preparation rejects missing/duplicate tasks and failed/abstained outputs.
+
+Only after the user reviews and approves the exact public entry:
+
+```powershell
+.\.venv\Scripts\python -m gaia_agent.cli prepare --run runs/local --username YOUR_VERIFIED_USERNAME --code-url https://huggingface.co/spaces/YOUR_VERIFIED_USERNAME/YOUR_SPACE/tree/main
+.\.venv\Scripts\python -m gaia_agent.cli submit runs/local/submission.json --approved
+```
+
+The score response is stored as `official-score.json`. Never use the approval flag
+without the user's actual approval. Do not retry an uncertain POST until its result
+has been checked on the leaderboard. The evaluation/UI never calls submit itself.
+
+## Deployment and certificate
+
+`scripts/deploy.py --space <username>/<space>` uses local `hf auth login` credentials
+and an explicit file allowlist. It does not transfer .env, models, task files or traces.
+Gradio/Docker Space creation currently requires a paid plan for the checked account.
+Static Spaces are free, but official acceptance as a code-only certification route
+has not been confirmed. No alternative is represented as approved merely because
+the API could accept a URL.
+
+After an officially recorded qualifying score, use the certificate portal, sign in
+with the same HF account and personally confirm the certificate name. Verify issuance
+and preserve the download. See reports/requirements.md for official links and blockers.

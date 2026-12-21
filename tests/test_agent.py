@@ -1,0 +1,35 @@
+import json
+from gaia_agent.agent import Agent, format_answer
+from gaia_agent.config import Settings
+
+class FakeModel:
+    def __init__(self, responses):
+        self.responses=iter(responses); self.calls=0
+        self.usage={'prompt_tokens':0,'completion_tokens':0}
+    def chat(self,*args,**kwargs):
+        self.calls+=1
+        return next(self.responses)
+
+def call(name,args):
+    return {'role':'assistant','content':None,'tool_calls':[{'id':'test','type':'function',
+        'function':{'name':name,'arguments':json.dumps(args)}}]}
+
+def test_tool_loop():
+    m=FakeModel([call('calculate',{'expression':'7*6'}),{'role':'assistant','content':'42'}])
+    r=Agent(m).solve('What is 7*6?')
+    assert r['answer']=='42' and r['trace'][0]['result']=='42'
+    assert r['model_calls']==2 and r['status']=='answered'
+
+def test_tool_error_recovery():
+    m=FakeModel([call('calculate',{'expression':'1/0'}),{'role':'assistant','content':'INSUFFICIENT_EVIDENCE'}])
+    r=Agent(m).solve('A task')
+    assert r['trace'][0]['status']=='error' and r['status']=='abstained'
+
+def test_step_limit():
+    m=FakeModel([call('reverse_text',{'text':'abc'})])
+    assert Agent(m,Settings(max_steps=1)).solve('task')['status']=='step_limit'
+
+def test_format_preserves_precision():
+    assert format_answer('FINAL ANSWER: 001.20')=='001.20'
+    assert format_answer('A, B')=='A, B'
+    assert format_answer('<think>private</think>\nParis')=='Paris'
