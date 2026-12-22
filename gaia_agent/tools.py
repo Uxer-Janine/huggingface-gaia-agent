@@ -71,7 +71,8 @@ def spreadsheet_total(path, columns, exclude_columns):
         if len(wb.worksheets)!=1: raise ValueError('Ambiguous workbook: this total tool requires one worksheet')
         rows=iter(wb.active.values);headers=list(next(rows))
         for name in include+exclude:
-            if headers.count(name)!=1: raise ValueError('Column must match one exact header: '+name)
+            if headers.count(name)!=1:
+                raise ValueError('Unknown/ambiguous column '+repr(name)+'. Available headers: '+json.dumps(headers,default=str)+'. Choose exact numeric column names; do not use category labels as headers.')
         totals={name:Decimal(0) for name in include}; count=0
         for row in rows:
             count+=1

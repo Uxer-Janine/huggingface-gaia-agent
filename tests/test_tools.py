@@ -62,6 +62,9 @@ def test_selected_spreadsheet_total_and_exclusions(tmp_path):
     validate_answer('Total, excluding drinks, with two decimal places','19.75',evidence,p)
     with pytest.raises(ValueError,match='match'):
         validate_answer('Total excluding drinks','26.75',evidence,p)
+    with pytest.raises(ValueError,match='Available headers') as exc:
+        spreadsheet_total(p,'Food','Drinks')
+    assert 'Meals' in str(exc.value)
     with pytest.raises(ValueError): spreadsheet_total(p,'Meals, Meals','Drinks')
     with pytest.raises(ValueError): spreadsheet_total(p,'Meals','Meals')
 

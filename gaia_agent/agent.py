@@ -36,6 +36,8 @@ Never invent observations, names or measurements to fill an evidence gap.
 Before finalizing, verify every constraint: the requested role (e.g. nominator versus
 promoter), exclusions, units, precision, list membership and required ordering.
 Use sort_list for ascending numeric or alphabetized comma-separated lists.
+When listing items from an attachment, preserve their descriptive modifiers;
+remove quantities only when requested. Do not substitute broader category names.
 For spreadsheet totals use spreadsheet_total with explicit included/excluded column
 headers. Read headers first; exclude categories the question excludes before summing.
 Use source_links to follow the actual linked paper or reference, then retrieve its
