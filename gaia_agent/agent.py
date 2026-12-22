@@ -218,7 +218,11 @@ class Agent:
                     trace.append(event)
                     if event['status']=='ok':
                         field_args=None
-                        if f['name']=='table_extreme' and 'ioc' in question.casefold() and 'code' in question.casefold() and 'alphabet' in question.casefold():
+                        if f['name']=='search' and re.search(r'who nominated|\bnominator\b',question,re.I):
+                            hits=json.loads(result)
+                            archives=[h['href'] for h in hits if '/Wikipedia:Featured_article_candidates/' in h.get('href','') and re.search(r'/archive\d+(?:$|[?#])',h['href'])]
+                            if archives: field_args={'url':archives[0],'label':'Nominator(s)','section':''}
+                        elif f['name']=='table_extreme' and 'ioc' in question.casefold() and 'code' in question.casefold() and 'alphabet' in question.casefold():
                             table=json.loads(result)
                             if args.get('order')=='minimum' and re.search(r'least|fewest|smallest',question,re.I):
                                 links=table['alphabetical_first']['links']

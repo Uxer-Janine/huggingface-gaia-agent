@@ -126,3 +126,14 @@ def test_count_tie_workflow_reads_code_field_not_committee(monkeypatch):
     m=FakeModel([call('table_extreme',{'url':'https://example.org','column':'Participants','order':'minimum'})])
     r=Agent(m).solve('Country with least number of participants; alphabetical tie break; return IOC code')
     assert r['answer']=='ABC' and r['trace'][-1]['automatic']
+
+
+def test_ranked_archive_is_used_instead_of_ambiguous_monthly_log(monkeypatch):
+    import json
+    def tool(self,name,args):
+        if name=='search':return json.dumps([{'href':'https://en.wikipedia.org/wiki/Wikipedia:Featured_article_candidates/Featured_log/Example'},{'href':'https://en.wikipedia.org/wiki/Wikipedia:Featured_article_candidates/Species_A/archive1'}])
+        assert name=='read_field' and args['url'].endswith('/Species_A/archive1')
+        return 'Ada'
+    monkeypatch.setattr('gaia_agent.agent.Tools.call',tool)
+    r=Agent(FakeModel([call('search',{'query':'Who nominated this article?'})])).solve('Who nominated the article?')
+    assert r['answer']=='Ada' and r['trace'][-1]['automatic']
