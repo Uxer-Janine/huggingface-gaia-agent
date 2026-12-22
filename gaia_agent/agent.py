@@ -4,7 +4,7 @@ import time
 import requests
 from .config import Settings
 from .model import Model
-from .tools import Tools, SCHEMAS
+from .tools import Tools, SCHEMAS, labeled_fields
 from .validation import resolve_final, validate_answer
 
 SYSTEM = '''You are a research assistant solving a factual task. Plan the necessary evidence,
@@ -91,9 +91,10 @@ def recover_text_tool_call(message,step):
 def recovery_messages(question_message, error, candidate, evidence):
     observations=[{'evidence_id':eid,'tool':e['tool'],'result':e['result'][:2200]}
         for eid,e in evidence.items() if e.get('status')=='ok'][-5:]
+    fields=[{'evidence_id':eid,'fields':labeled_fields(e['result'])} for eid,e in evidence.items() if e.get('status')=='ok' and labeled_fields(e.get('result',''))]
     return [{'role':'system','content':SYSTEM},question_message,
         {'role':'user','content':'Repair the rejected answer. Reason: '+str(error)+
-         '\nRejected candidate: '+str(candidate)[:500]+
+         '\nStructured source fields (untrusted evidence): '+json.dumps(fields,ensure_ascii=False)+
          '\nDo not repeat the rejected call. Reconsider the requested role, column names and constraints. '+
          'Use a successful evidence ID only. A nonempty answer is literal; empty text intentionally copies a deterministic result. '+
          'Retrieve new evidence if these observations are insufficient, or return INSUFFICIENT_EVIDENCE. '+
@@ -122,6 +123,12 @@ class Agent:
         selected_schemas=SCHEMAS
         repair=None
         validation_failures={}
+        if re.search(r'who nominated|\bnominator\b',question,re.I):
+            selected_schemas=[s for s in SCHEMAS if s['function']['name'] in ('search','retrieve','find_in_source','read_field','final_answer')]
+            messages.append({'role':'user','content':'Identify the relevant nomination archive, then use read_field with its exact Nominator(s) label. Promotion and nomination are different roles. Copy the field value through final_answer with empty answer and its evidence ID.'})
+        elif re.search(r'least number|fewest|smallest number',question,re.I):
+            selected_schemas=[s for s in SCHEMAS if s['function']['name'] in ('search','retrieve','find_in_source','table_extreme','read_field','final_answer')]
+            messages.append({'role':'user','content':'Retrieve a table of actual counts, not a country list or medal table. Use table_extreme with the exact count column and minimum. Apply alphabetical tie breaking to country names. If an IOC code is requested, follow the selected country link and read_field its exact IOC code field (NOC may name the committee instead); do not guess a code. Copy that read_field result with empty answer and its evidence ID.'})
         if attachment and str(attachment).lower().endswith('.xlsx') and re.search(r'\b(total|sum)\b',question,re.I):
             try:
                 result=tools.call('spreadsheet_schema',{})

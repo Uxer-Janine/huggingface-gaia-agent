@@ -75,3 +75,28 @@ def test_sort_lists_and_actual_reference_links(monkeypatch):
     assert sort_list('Pear, apple','alphabetical')=='apple, Pear'
     monkeypatch.setattr('gaia_agent.tools.download',lambda url:(b'<a href="/papers/study.pdf">Research paper</a>','text/html',url))
     assert 'https://example.org/papers/study.pdf' in source_links('https://example.org/news','paper')
+
+
+def test_structured_field_distinguishes_roles_and_rejects_ambiguity(monkeypatch):
+    import gaia_agent.tools as t
+    monkeypatch.setattr(t,'source_document',lambda url:(b'<p>Promoted by Ben</p><p>Nominator(s):<a>Ada</a></p>','text/html',url))
+    assert t.read_field('https://example.org','Nominator(s)')=='Ada'
+    monkeypatch.setattr(t,'source_document',lambda url:(b'<p>Author:<b>Ada</b></p><p>Author:<b>Ben</b></p>','text/html',url))
+    with pytest.raises(ValueError,match='ambiguous'):t.read_field('https://example.org','Author')
+
+
+def test_extreme_counts_every_row_ignores_total_and_breaks_name_tie(monkeypatch):
+    import json
+    import gaia_agent.tools as t
+    body=b'<table><tr><th>Country</th><th>Participants</th></tr><tr><td>Zulu</td><td>1</td></tr><tr><td><a href="/alpha">Alpha</a></td><td>1</td></tr><tr><td>Beta</td><td>8</td></tr><tr><td>Total</td><td>10</td></tr></table>'
+    monkeypatch.setattr(t,'source_document',lambda url:(body,'text/html',url))
+    r=json.loads(t.table_extreme('https://example.org','Participants','minimum'))
+    assert r['rows_compared']==3 and len(r['ties'])==2
+    assert r['alphabetical_first']['label']=='Alpha' and r['alphabetical_first']['links']==['https://example.org/alpha']
+    assert json.loads(t.table_extreme('https://example.org','Participants','maximum'))['extreme']=='8'
+
+
+def test_noc_field_is_read_as_metadata_not_guessed(monkeypatch):
+    import gaia_agent.tools as t
+    monkeypatch.setattr(t,'source_document',lambda url:(b'<table><tr><th>NOC</th><td>ABC</td></tr></table>','text/html',url))
+    assert t.read_field('https://example.org','NOC')=='ABC'

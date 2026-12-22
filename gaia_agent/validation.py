@@ -4,9 +4,9 @@ import re
 from decimal import Decimal, InvalidOperation
 
 DETERMINISTIC = {'calculate', 'date_difference', 'format_number', 'reverse_text',
-                 'sort_list', 'spreadsheet_total'}
+                 'sort_list', 'spreadsheet_total', 'read_field'}
 OBSERVATIONS = {'retrieve', 'find_in_source', 'read_attachment', 'transcribe_audio',
-                'inspect_image', 'youtube_transcript', 'spreadsheet_total'}
+                'inspect_image', 'youtube_transcript', 'spreadsheet_total', 'read_field', 'table_extreme'}
 
 
 def exact_result(event):
