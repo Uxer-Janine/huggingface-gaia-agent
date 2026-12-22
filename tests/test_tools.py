@@ -100,3 +100,12 @@ def test_noc_field_is_read_as_metadata_not_guessed(monkeypatch):
     import gaia_agent.tools as t
     monkeypatch.setattr(t,'source_document',lambda url:(b'<table><tr><th>NOC</th><td>ABC</td></tr></table>','text/html',url))
     assert t.read_field('https://example.org','NOC')=='ABC'
+
+
+def test_metadata_scoping_and_ambiguous_annotations(monkeypatch):
+    import gaia_agent.tools as t
+    body=b'<section><h3>Species A</h3><p>Nominator(s):<b>Ada</b></p></section><section><h3>Species B</h3><p>Nominator(s):<b>Ben</b></p></section>'
+    monkeypatch.setattr(t,'source_document',lambda url:(body,'text/html',url))
+    with pytest.raises(ValueError):t.read_field('https://example.org','Nominator(s)')
+    assert t.read_field('https://example.org','Nominator(s)','Species A')=='Ada'
+    assert t.labeled_fields('Author:\nAda\nAuthor:\nBen')=={}

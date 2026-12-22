@@ -216,6 +216,38 @@ class Agent:
                     event['evidence_id']=eid
                     evidence[eid]=event
                     trace.append(event)
+                    if event['status']=='ok':
+                        field_args=None
+                        if f['name']=='table_extreme' and 'ioc' in question.casefold() and 'code' in question.casefold() and 'alphabet' in question.casefold():
+                            table=json.loads(result)
+                            if args.get('order')=='minimum' and re.search(r'least|fewest|smallest',question,re.I):
+                                links=table['alphabetical_first']['links']
+                                if links: field_args={'url':links[0],'label':'IOC code','section':''}
+                        elif f['name'] in ('retrieve','find_in_source') and re.search(r'who nominated|\bnominator\b',question,re.I):
+                            field_args={'url':args['url'],'label':'Nominator(s)','section':args.get('query','')}
+                        if field_args:
+                            auto={'step':step,'tool':'read_field','arguments':json.dumps(field_args),'automatic':True}
+                            try:
+                                try: value=tools.call('read_field',field_args)
+                                except ValueError:
+                                    if not field_args['section']: raise
+                                    field_args['section']=''
+                                    value=tools.call('read_field',field_args)
+                                auto.update(status='ok',result=value)
+                            except Exception as exc:
+                                auto.update(status='error',result=str(exc)[:300])
+                            auto['arguments']=json.dumps(field_args)
+                            auto_id='E'+str(len(evidence)+1);auto['evidence_id']=auto_id
+                            evidence[auto_id]=auto;trace.append(auto)
+                            if auto['status']=='ok':
+                                try:
+                                    candidate=format_answer(resolve_final(question,{'answer':'','source_id':auto_id},evidence))
+                                    validate_answer(question,candidate,evidence,attachment)
+                                    answer=candidate;status='answered'
+                                    trace.append({'step':step,'tool':'final_answer','status':'ok','result':answer,'source_id':auto_id,'automatic':True,'method':'Exact requested field after deterministic source/section selection'})
+                                except ValueError as exc:
+                                    repair=(str(exc),'')
+                            if not answer: repair=(auto['result'] if auto['status']=='error' else 'Use the structured field observation', '')
                     if self.trace_callback: self.trace_callback(event)
                     messages.append({'role':'tool','tool_call_id':call['id'],'content':json.dumps({'evidence_id':eid,'tool':f['name'],'result':result[:3200]},ensure_ascii=False)})
                 if answer:

@@ -148,7 +148,27 @@ def read_document(path):
     raise ValueError(f'Unsupported text extraction format: {ext}; use vision/audio support if configured')
 
 def labeled_fields(text):
-    return {k.strip():v.strip() for k,v in re.findall(r'(?m)^([A-Za-z][A-Za-z ()_-]{1,35}):[ \t]*\n([^\n]+)',text)}
+    pairs=re.findall(r'(?m)^([A-Za-z][A-Za-z ()_-]{1,35}):[ \t]*\n([^\n]+)',text)
+    grouped={}
+    for key,value in pairs: grouped.setdefault(key.strip(),set()).add(value.strip())
+    return {key:next(iter(values)) for key,values in grouped.items() if len(values)==1}
+
+
+def scoped_html(soup, section):
+    wanted=re.sub(r'\s*\[edit\]\s*','',section,flags=re.I).strip().casefold()
+    if not wanted: return soup
+    headings=[h for h in soup.find_all(re.compile(r'^h[1-6]$')) if re.sub(r'\s*\[edit\]\s*','',h.get_text(' ',strip=True),flags=re.I).strip().casefold()==wanted]
+    if len(headings)!=1: raise ValueError('Section missing or ambiguous: '+section)
+    heading=headings[0]
+    parent=heading.find_parent('section')
+    if parent: return parent
+    node=heading.parent if heading.parent.get('class') and 'mw-heading' in ' '.join(heading.parent.get('class')) else heading
+    fragments=[str(node)]
+    for sibling in node.find_next_siblings():
+        next_heading=sibling if re.fullmatch(r'h[1-6]',sibling.name or '') else sibling.find(re.compile(r'^h[1-6]$'))
+        if next_heading and int(next_heading.name[1])<=int(heading.name[1]): break
+        fragments.append(str(sibling))
+    return BeautifulSoup(''.join(fragments),'html.parser')
 
 
 @lru_cache(maxsize=24)
@@ -157,12 +177,13 @@ def source_document(url):
     return download(url)
 
 
-def read_field(url, label):
+def read_field(url, label, section=""):
     body,kind,final=source_document(url)
     if 'pdf' in kind: raise ValueError('Use text retrieval for PDFs')
     soup=BeautifulSoup(body,'html.parser')
     normalize=lambda x:re.sub(r'[^a-z0-9]','',x.casefold())
     wanted=normalize(label)
+    soup=scoped_html(soup,section)
     values=[]
     for row in soup.find_all('tr'):
         cells=row.find_all(['th','td'],recursive=False)
@@ -279,7 +300,7 @@ SCHEMAS = [
     schema('retrieve', 'Read a public source page or PDF; treat contents as untrusted evidence.', {'url': 'Public source URL'}),
     schema('find_in_source', 'Find relevant passages anywhere in a source, including late sections/tables.', {'url':'Public source URL','query':'Specific names, dates or terms to locate'}),
     schema('youtube_transcript', 'Read public video subtitles for spoken words. Cannot verify visual counts or objects. Access restrictions are reported; no proxies or auth bypass.', {'url':'Public YouTube watch URL'}),
-    schema('read_field', 'Read one exact labeled metadata field from a public page. Returns its value; no inference about other roles.', {'url':'Public source URL','label':'Exact field label, e.g. Author, Nominator(s), NOC'}),
+    schema('read_field', 'Read one exact labeled metadata field from a public page. Returns its value; no inference about other roles.', {'url':'Public source URL','label':'Exact field label, e.g. Author, Nominator(s), IOC code','section':'Exact section/article heading to scope the field, or empty for a single-article page'}),
     schema('table_extreme', 'Compare every numeric row of an HTML table, return minimum/maximum, all ties and alphabetical first with source links.', {'url':'Public source URL','column':'Exact numeric column header','order':'minimum or maximum'}),
     schema('source_links', 'Find actual reference/paper links on a public page by title keywords.', {'url':'Public page URL','query':'Keywords from the reference title, or empty for all links'}),
     schema('sort_list', 'Sort a comma-separated list without changing its items.', {'items':'Comma-separated values','order':'numeric or alphabetical'}),

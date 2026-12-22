@@ -103,3 +103,26 @@ def test_spreadsheet_preflight_routes_to_local_tools(tmp_path):
     m=SchemaModel([call('spreadsheet_total',{'columns':'Meals','exclude_columns':'Drinks'}),call('final_answer',{'answer':'','source_id':'E2'})])
     r=Agent(m).solve('Total excluding drinks with two decimal places',p)
     assert r['answer']=='23.00' and r['trace'][0]['tool']=='spreadsheet_schema'
+
+
+def test_automatic_requested_field_is_traced_not_model_guessed(monkeypatch):
+    def tool(self,name,args):
+        if name=='find_in_source': return 'Nominator(s):\nAda'
+        assert name=='read_field' and args['section']=='Species A'
+        return 'Ada'
+    monkeypatch.setattr('gaia_agent.agent.Tools.call',tool)
+    m=FakeModel([call('find_in_source',{'url':'https://example.org','query':'Species A'})])
+    r=Agent(m).solve('Who nominated the article?')
+    assert r['answer']=='Ada' and r['trace'][-1]['automatic'] and r['model_calls']==1
+
+
+def test_count_tie_workflow_reads_code_field_not_committee(monkeypatch):
+    import json
+    def tool(self,name,args):
+        if name=='table_extreme':return json.dumps({'alphabetical_first':{'links':['https://example.org/alpha']}})
+        assert name=='read_field' and args['label']=='IOC code'
+        return 'ABC'
+    monkeypatch.setattr('gaia_agent.agent.Tools.call',tool)
+    m=FakeModel([call('table_extreme',{'url':'https://example.org','column':'Participants','order':'minimum'})])
+    r=Agent(m).solve('Country with least number of participants; alphabetical tie break; return IOC code')
+    assert r['answer']=='ABC' and r['trace'][-1]['automatic']
