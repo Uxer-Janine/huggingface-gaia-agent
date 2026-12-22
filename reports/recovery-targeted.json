@@ -1,0 +1,19 @@
+{
+  "scope": "Four selected spreadsheet/recovery cases only; not a new full evaluation",
+  "source_commit": "d40e8030ad38f2a47b7e1bdbcadc11f8cbaa6a50",
+  "tasks_processed": 4,
+  "inference_attempted": 4,
+  "statuses": {
+    "answered": 2,
+    "invalid_output": 2
+  },
+  "model_calls": 18,
+  "seconds": 671.218,
+  "matches_prior_reviewer_proposals": 2,
+  "tests_passed": 58,
+  "network_tests_skipped": 4,
+  "model_service_cost_kes": 0,
+  "official_score": null,
+  "submission_sent": false,
+  "limitations": "Two cases remain invalid; reviewer comparison is not official grading. No task content or answers are published."
+}

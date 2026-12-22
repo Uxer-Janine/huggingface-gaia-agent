@@ -63,3 +63,9 @@ For example, a country code appearing in a table does not prove it is the minimu
 a selection of spreadsheet columns may still reflect a mistaken category choice.
 Human evidence review and genuine reevaluation remain necessary. No benchmark
 answers, task IDs or reviewer correction lists are embedded in validation.
+
+Spreadsheet totals now begin with traced header/type preflight. Local workbook
+totals use only local tools; unsupported tool calls are rejected. Recovery rebuilds
+the conversation with the original task and successful observations, dropping
+rejected assistant-call history. Three identical validation failures stop the
+loop as invalid output. This bounds repetition but cannot guarantee factual recovery.

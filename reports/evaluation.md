@@ -1,5 +1,16 @@
 # Evaluation results
 
+## Subsequent targeted recovery check
+
+Only four affected cases were rerun on revision `d40e803`: **2 returned supported
+answers and 2 remained invalid**. Spreadsheet header/type preflight and local-only
+tool routing fixed the selected-column calculation; decoded-instruction recovery
+also succeeded. Role selection and statistical evidence recovery still failed.
+Rejected histories are rebuilt using successful observations; repeated identical
+validation failures stop early. Tests: **58 passed, 4 network tests skipped**.
+See [targeted aggregate results](recovery-targeted.json). No new full-set score
+is implied, and no official submission was made. Additional expenditure: KES 0.
+
 ## Latest validation rerun
 
 The final source revision `3ae6a73` ran six targeted cases and then a **fresh full

@@ -72,6 +72,14 @@ Individual questions, attachments, and answers are kept private in accordance wi
 
 ## Results
 
+### Subsequent targeted recovery check
+
+After spreadsheet column discovery and recovery fixes, I reran only four affected
+cases: **two returned answers matching the prior evidence review; two remained
+invalid**. The suite passed **58 tests**, with four network tests skipped.
+This is a subset check, not a new full evaluation or official score. Budget: KES 0.
+See the [targeted results](https://github.com/Uxer-Janine/huggingface-gaia-agent/blob/codex/gaia-agent/reports/recovery-targeted.json).
+
 ### Latest validation rerun
 
 After final-answer and validation fixes, I reran six failed cases and then all
