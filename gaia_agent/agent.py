@@ -176,6 +176,8 @@ class Agent:
                     args={}
                     try:
                         args = json.loads(f['arguments']) if isinstance(f['arguments'],str) else f['arguments']
+                        if f['name'] not in {s['function']['name'] for s in selected_schemas}:
+                            raise ValueError('Tool is unavailable for this local-file task; use the workbook schema and spreadsheet_total')
                         if f['name']=='final_answer':
                             ref=args.get('source_id','')
                             candidate=format_answer(resolve_final(question,args,evidence))
@@ -195,6 +197,8 @@ class Agent:
                     except Exception as exc:
                         result = f'TOOL ERROR ({type(exc).__name__}): {str(exc)[:300]}'
                         event['status'] = 'error'
+                        if attachment and str(attachment).lower().endswith('.xlsx'):
+                            repair=(str(exc),json.dumps(args))
                         if f['name']=='final_answer':
                             status='invalid_output'
                             repair=(str(exc),args.get('answer','') if isinstance(args,dict) else str(args))
