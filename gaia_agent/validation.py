@@ -35,7 +35,9 @@ def resolve_final(question, args, evidence):
     result = exact_result(event)
     if event['tool'] == 'reverse_text':
         if not re.search(r'\breverse\b|reverse_text', question, re.I):
-            raise ValueError('Decoded text is intermediate evidence; follow its instruction and answer without copying it')
+            if answer and answer != result and re.search(r'\b(write|return|answer|calculate)\b',result,re.I):
+                return answer
+            raise ValueError('Decoded text is intermediate evidence; provide the answer to its instruction as nonempty text, not a copy of the decoded instruction')
     if answer and answer != result:
         raise ValueError('Conflicting answer and deterministic reference. Nothing was overwritten. Correct the reference or answer; use empty answer only for intentional copying')
     return answer or result

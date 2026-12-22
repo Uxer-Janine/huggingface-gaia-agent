@@ -59,6 +59,19 @@ def sort_list(items, order):
     return ', '.join(values)
 
 
+def spreadsheet_schema(path):
+    from openpyxl import load_workbook
+    wb=load_workbook(path,read_only=True,data_only=True)
+    try:
+        if len(wb.worksheets)!=1: raise ValueError('Select a worksheet explicitly; multiple worksheets found')
+        rows=list(wb.active.values)
+        headers=rows[0]
+        return json.dumps({'sheet':wb.active.title,'rows':len(rows)-1,'columns':[
+            {'name':name,'numeric':all(v is None or (isinstance(v,(int,float)) and not isinstance(v,bool)) for v in [r[i] for r in rows[1:]])}
+            for i,name in enumerate(headers)]},default=str)
+    finally: wb.close()
+
+
 def spreadsheet_total(path, columns, exclude_columns):
     from openpyxl import load_workbook
     if not path or Path(path).suffix.lower()!='.xlsx': raise ValueError('An attached XLSX is required')
@@ -208,6 +221,7 @@ SCHEMAS = [
     schema('youtube_transcript', 'Read public video subtitles for spoken words. Cannot verify visual counts or objects. Access restrictions are reported; no proxies or auth bypass.', {'url':'Public YouTube watch URL'}),
     schema('source_links', 'Find actual reference/paper links on a public page by title keywords.', {'url':'Public page URL','query':'Keywords from the reference title, or empty for all links'}),
     schema('sort_list', 'Sort a comma-separated list without changing its items.', {'items':'Comma-separated values','order':'numeric or alphabetical'}),
+    schema('spreadsheet_schema', 'Inspect exact headers and numeric column types of the attached XLSX before selecting columns.', {}),
     schema('spreadsheet_total', 'Sum explicit numeric columns from the attached XLSX, with audited exclusions. Read headers first.', {'columns':'Comma-separated exact included header names','exclude_columns':'Comma-separated exact excluded header names, or empty'}),
     schema('calculate', 'Calculate a numeric arithmetic expression.', {'expression': 'Arithmetic such as (12+5)*3'}),
     schema('date_difference', 'Days between two ISO dates.', {'start': 'YYYY-MM-DD', 'end': 'YYYY-MM-DD'}),
@@ -233,6 +247,8 @@ class Tools:
         funcs['youtube_transcript']=youtube_transcript
         if name in funcs:
             return funcs[name](**args)
+        if name == 'spreadsheet_schema':
+            return spreadsheet_schema(self.attachment)
         if name == 'spreadsheet_total':
             return spreadsheet_total(self.attachment,**args)
         if name == 'read_attachment':

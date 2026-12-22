@@ -64,3 +64,42 @@ def test_raw_unsorted_output_gets_feedback_and_recovers():
     m=FakeModel([{'role':'assistant','content':'9, 2'},call('sort_list',{'items':'9, 2','order':'numeric'}),call('final_answer',{'answer':'','source_id':'E1'})])
     result=Agent(m).solve('List values in ascending order')
     assert result['answer']=='2, 9' and result['trace'][0]['tool']=='output_validation'
+
+
+def test_decoded_instruction_can_support_literal_answer():
+    e=evidence('reverse_text','Write the opposite of hot')
+    assert resolve_final('Decode the instruction',{'answer':'cold','source_id':'E1'},e)=='cold'
+    with pytest.raises(ValueError):
+        resolve_final('Decode the instruction',{'answer':'','source_id':'E1'},e)
+
+
+def test_recovery_rebuilds_context_with_successful_evidence(monkeypatch):
+    monkeypatch.setattr('gaia_agent.agent.Tools.call',lambda self,name,args:'Promoted by Ben\nNominator(s):\nAda')
+    class InspectModel(FakeModel):
+        def chat(self,messages,*args,**kwargs):
+            if self.calls==2:
+                assert not any(m.get('tool_calls') for m in messages)
+                assert 'Repair the rejected answer' in messages[-1]['content']
+                assert 'Ada' in messages[-1]['content']
+            return super().chat(messages,*args,**kwargs)
+    m=InspectModel([call('retrieve',{'url':'https://example.org'}),call('final_answer',{'answer':'Ben','source_id':'E1'}),call('final_answer',{'answer':'Ada','source_id':'E1'})])
+    assert Agent(m).solve('Who nominated the article?')['answer']=='Ada'
+
+
+def test_identical_rejections_stop_before_entire_step_budget():
+    from gaia_agent.config import Settings
+    m=FakeModel([call('final_answer',{'answer':'wrong','source_id':'E99'})]*3)
+    r=Agent(m,Settings(max_steps=10)).solve('A task')
+    assert r['status']=='invalid_output' and r['model_calls']==3 and r['answer']==''
+
+
+def test_spreadsheet_preflight_routes_to_local_tools(tmp_path):
+    from openpyxl import Workbook
+    p=tmp_path/'example.xlsx';w=Workbook();w.active.append(['Site','Meals','Drinks']);w.active.append(['A',23,8]);w.save(p)
+    class SchemaModel(FakeModel):
+        def chat(self,messages,schemas,**kwargs):
+            assert 'search' not in [s['function']['name'] for s in schemas]
+            return super().chat(messages,schemas,**kwargs)
+    m=SchemaModel([call('spreadsheet_total',{'columns':'Meals','exclude_columns':'Drinks'}),call('final_answer',{'answer':'','source_id':'E2'})])
+    r=Agent(m).solve('Total excluding drinks with two decimal places',p)
+    assert r['answer']=='23.00' and r['trace'][0]['tool']=='spreadsheet_schema'
