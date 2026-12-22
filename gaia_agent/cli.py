@@ -45,6 +45,7 @@ def write_summary(out,records,total_questions):
     return summary
 
 def evaluate(output, limit=None, resume=False, task_ids=None, max_steps=None, task_timeout=None):
+    source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     out = Path(output)
     out.mkdir(parents=True,exist_ok=True)
     items = scoring.questions()
@@ -55,7 +56,7 @@ def evaluate(output, limit=None, resume=False, task_ids=None, max_steps=None, ta
     agent = Agent(settings=replace(Settings(),**overrides)) if overrides else Agent()
     if not resume or not (out/'run-info.json').exists():
         save(out/'run-info.json',{'started_utc':datetime.now(timezone.utc).isoformat(),
-            'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+            'source_commit':source_commit,
             'local_inference_only':True,'official_submission_sent':False,'overrides':overrides})
     # Check model connectivity before downloading or attempting 20 tasks.
     probe = agent.model.chat([{'role':'user','content':'Reply with READY only.'}])
@@ -82,7 +83,7 @@ def evaluate(output, limit=None, resume=False, task_ids=None, max_steps=None, ta
         result=agent.solve(prompt,file)
         if attachment_error: result['attachment_error']=attachment_error
         result.update(task_id=item['task_id'],question=item['question'],
-            source_commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+            source_commit=source_commit,
             finished_utc=datetime.now(timezone.utc).isoformat())
         records = [r for r in records if r['task_id']!=item['task_id']] + [result]
         save(out/'results.json',records)

@@ -5,6 +5,7 @@ import requests
 from .config import Settings
 from .model import Model
 from .tools import Tools, SCHEMAS
+from .validation import resolve_final, validate_answer
 
 SYSTEM = '''You are a research assistant solving a factual task. Plan the necessary evidence,
 use tools, verify source details, then return ONLY the requested answer. Use exact requested
@@ -31,7 +32,19 @@ Do not treat a search snippet as sufficient when the source could settle the fac
 Missing attachments and unsupported media are limitations, never observed evidence.
 Use youtube_transcript for spoken quotations when available. Our tools do not inspect
 video frames. A transcript or page title cannot establish visual counts or objects.
-Never invent observations, names or measurements to fill an evidence gap.'''
+Never invent observations, names or measurements to fill an evidence gap.
+Before finalizing, verify every constraint: the requested role (e.g. nominator versus
+promoter), exclusions, units, precision, list membership and required ordering.
+Use sort_list for ascending numeric or alphabetized comma-separated lists.
+For spreadsheet totals use spreadsheet_total with explicit included/excluded column
+headers. Read headers first; exclude categories the question excludes before summing.
+Use source_links to follow the actual linked paper or reference, then retrieve its
+relevant acknowledgment/table. A news article is not evidence for an unseen paper.
+A successful source reference is a citation, not proof the answer is supported.
+Nonempty answer text is NEVER silently replaced. A conflicting deterministic
+reference is rejected. Use empty answer only when intentionally copying the exact
+requested result. Never reverse text unless the task actually requires decoding
+or reversal. Decoded instructions must be followed, not copied as the answer.'''
 
 def format_answer(text):
     text = re.sub(r'<think>.*?</think>', '', str(text), flags=re.S).strip()
@@ -109,7 +122,18 @@ class Agent:
                 messages.append(msg)
                 calls = msg.get('tool_calls') or []
                 if not calls:
-                    answer = format_answer(msg.get('content') or '')
+                    candidate = format_answer(msg.get('content') or '')
+                    try:
+                        validate_answer(question,candidate,evidence,attachment)
+                    except ValueError as exc:
+                        status='invalid_output'
+                        event={'step':step,'status':'error','tool':'output_validation',
+                            'candidate':candidate,'result':str(exc)}
+                        trace.append(event)
+                        if self.trace_callback: self.trace_callback(event)
+                        messages.append({'role':'user','content':'Output validation failed: '+str(exc)+'. Correct using tools and final_answer, or abstain.'})
+                        continue
+                    answer=candidate
                     status = 'abstained' if answer == 'INSUFFICIENT_EVIDENCE' else 'answered'
                     break
                 for call in calls[:6]:
@@ -120,19 +144,9 @@ class Agent:
                         args = json.loads(f['arguments']) if isinstance(f['arguments'],str) else f['arguments']
                         if f['name']=='final_answer':
                             ref=args.get('source_id','')
-                            if ref:
-                                event_source=evidence.get(ref)
-                                if not event_source or event_source['status']!='ok':
-                                    raise ValueError('source_id must identify successful evidence')
-                                if event_source['tool']=='reverse_text' and not re.search(r'\breverse\b|reverse_text',question,re.I):
-                                    if re.search(r'\b(write|calculate|return|answer)\b',event_source['result'],re.I):
-                                        raise ValueError('Decoded text contains a task instruction. Follow it; do not copy the instruction as the answer.')
-                                if event_source['tool'] in ('calculate','date_difference','reverse_text','format_number'):
-                                    answer=format_answer(event_source['result'])
-                                else:
-                                    answer=format_answer(args.get('answer',''))
-                            else:
-                                answer=format_answer(args.get('answer',''))
+                            candidate=format_answer(resolve_final(question,args,evidence))
+                            validate_answer(question,candidate,evidence,attachment)
+                            answer=candidate
                             status='abstained' if answer=='INSUFFICIENT_EVIDENCE' else 'answered'
                             event.update(status='ok',result=answer,source_id=ref,seconds=round(time.monotonic()-tick,3))
                             trace.append(event)
@@ -147,6 +161,7 @@ class Agent:
                     except Exception as exc:
                         result = f'TOOL ERROR ({type(exc).__name__}): {str(exc)[:300]}'
                         event['status'] = 'error'
+                        if f['name']=='final_answer': status='invalid_output'
                     event.update(result=result,seconds=round(time.monotonic()-tick,3))
                     eid='E'+str(len(evidence)+1)
                     event['evidence_id']=eid

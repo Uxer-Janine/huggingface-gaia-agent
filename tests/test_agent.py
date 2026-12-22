@@ -35,9 +35,9 @@ def test_format_preserves_precision():
     assert format_answer('<think>private</think>\nParis')=='Paris'
 
 def test_exact_tool_reference_prevents_rewriting():
-    m=FakeModel([call('reverse_text',{'text':'abcde'}),call('final_answer',{'source_id':'E1','answer':'cbaed'})])
+    m=FakeModel([call('reverse_text',{'text':'abcde'}),call('final_answer',{'source_id':'E1','answer':'cbaed'}),call('final_answer',{'source_id':'E1','answer':''})])
     r=Agent(m).solve('Reverse the text')
-    assert r['answer']=='edcba' and r['steps']==2
+    assert r['answer']=='edcba' and r['steps']==3 and r['trace'][1]['status']=='error'
 
 def test_invalid_evidence_reference_recovers():
     m=FakeModel([call('final_answer',{'source_id':'E999','answer':''}),

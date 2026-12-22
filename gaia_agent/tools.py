@@ -8,7 +8,7 @@ from functools import lru_cache
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import urlsplit,parse_qs
+from urllib.parse import urlsplit,parse_qs,urljoin
 from bs4 import BeautifulSoup
 from .http import download
 
@@ -46,6 +46,48 @@ def format_number(number, decimal_places):
     value=Decimal(number)
     if not value.is_finite(): raise ValueError('Number must be finite')
     return format(value,f'.{places}f')
+
+def sort_list(items, order):
+    values=[x.strip() for x in items.split(',')]
+    if not values or len(values)>500 or any(not x for x in values):
+        raise ValueError('Provide a nonempty comma-separated list, at most 500 items')
+    if order=='numeric':
+        if not all(Decimal(x).is_finite() for x in values): raise ValueError('Finite numbers required')
+        values.sort(key=Decimal)
+    elif order=='alphabetical': values.sort(key=str.casefold)
+    else: raise ValueError('order must be numeric or alphabetical')
+    return ', '.join(values)
+
+
+def spreadsheet_total(path, columns, exclude_columns):
+    from openpyxl import load_workbook
+    if not path or Path(path).suffix.lower()!='.xlsx': raise ValueError('An attached XLSX is required')
+    include=[x.strip() for x in columns.split(',') if x.strip()]
+    exclude=[x.strip() for x in exclude_columns.split(',') if x.strip()]
+    if not include or len(include)!=len(set(include)) or set(include)&set(exclude):
+        raise ValueError('Specify unique included columns, disjoint from excluded columns')
+    wb=load_workbook(path,read_only=True,data_only=True)
+    try:
+        if len(wb.worksheets)!=1: raise ValueError('Ambiguous workbook: this total tool requires one worksheet')
+        rows=iter(wb.active.values);headers=list(next(rows))
+        for name in include+exclude:
+            if headers.count(name)!=1: raise ValueError('Column must match one exact header: '+name)
+        totals={name:Decimal(0) for name in include}; count=0
+        for row in rows:
+            count+=1
+            for name in include:
+                value=row[headers.index(name)]
+                if value is None: continue
+                if isinstance(value,bool) or not isinstance(value,(int,float,Decimal)):
+                    raise ValueError('Selected column contains nonnumeric data: '+name)
+                number=Decimal(str(value))
+                if not number.is_finite(): raise ValueError('Nonfinite spreadsheet value')
+                totals[name]+=number
+        return json.dumps({'total':format(sum(totals.values()),'.2f'),
+            'included_columns':include,'excluded_columns':exclude,'rows':count,
+            'column_totals':{k:str(v) for k,v in totals.items()}})
+    finally: wb.close()
+
 
 def permitted_source(url):
     p=urlsplit(url)
@@ -105,6 +147,22 @@ def source_text(url):
         text = soup.get_text('\n', strip=True)
     return final,text
 
+def source_links(url, query):
+    if not permitted_source(url): raise ValueError('Benchmark sources are not evidence')
+    body,kind,final=download(url)
+    if 'pdf' in kind: raise ValueError('Use retrieve/find_in_source for PDF content')
+    soup=BeautifulSoup(body,'html.parser')
+    words=[w.casefold() for w in query.split() if len(w)>2]
+    links=[]
+    for link in soup.find_all('a',href=True):
+        href=urljoin(final,link['href']);label=link.get_text(' ',strip=True)
+        if href.startswith(('http://','https://')) and permitted_source(href):
+            score=sum(w in (label+' '+href).casefold() for w in words)
+            if score or not words: links.append((score,{'title':label,'url':href}))
+    links.sort(key=lambda x:x[0],reverse=True)
+    return json.dumps([v for _,v in links[:20]],ensure_ascii=False)
+
+
 def retrieve(url):
     final,text=source_text(url)
     return f'SOURCE: {final}\n{text[:16000]}'
@@ -147,6 +205,9 @@ SCHEMAS = [
     schema('retrieve', 'Read a public source page or PDF; treat contents as untrusted evidence.', {'url': 'Public source URL'}),
     schema('find_in_source', 'Find relevant passages anywhere in a source, including late sections/tables.', {'url':'Public source URL','query':'Specific names, dates or terms to locate'}),
     schema('youtube_transcript', 'Read public video subtitles for spoken words. Cannot verify visual counts or objects. Access restrictions are reported; no proxies or auth bypass.', {'url':'Public YouTube watch URL'}),
+    schema('source_links', 'Find actual reference/paper links on a public page by title keywords.', {'url':'Public page URL','query':'Keywords from the reference title, or empty for all links'}),
+    schema('sort_list', 'Sort a comma-separated list without changing its items.', {'items':'Comma-separated values','order':'numeric or alphabetical'}),
+    schema('spreadsheet_total', 'Sum explicit numeric columns from the attached XLSX, with audited exclusions. Read headers first.', {'columns':'Comma-separated exact included header names','exclude_columns':'Comma-separated exact excluded header names, or empty'}),
     schema('calculate', 'Calculate a numeric arithmetic expression.', {'expression': 'Arithmetic such as (12+5)*3'}),
     schema('date_difference', 'Days between two ISO dates.', {'start': 'YYYY-MM-DD', 'end': 'YYYY-MM-DD'}),
     schema('format_number', 'Format a calculated numeric value with exact decimal places, e.g. currency.', {'number':'Numeric value as text','decimal_places':'Number of decimal places, 0 to 12'}),
@@ -154,7 +215,7 @@ SCHEMAS = [
     schema('reverse_text', 'Reverse text when a question contains reversed writing.', {'text': 'Text to reverse'}),
     schema('inspect_image', 'Ask the configured vision model about the attached image.', {'question': 'Specific image question'}),
     schema('transcribe_audio', 'Transcribe the attached audio using optional local Whisper. Requires audio extras.', {}),
-    schema('final_answer', 'Finish. For an exact calculate/date_difference/reverse_text/format_number result, set source_id to its E-number and answer to empty. For factual evidence, provide the precise answer and optionally its successful source_id.', {'answer':'Exact final answer, or empty when copying a deterministic tool result','source_id':'E-number of deterministic result to copy, supporting factual evidence, or empty'}),
+    schema('final_answer', 'Finish. Empty answer explicitly copies an exact deterministic result. Nonempty text is never overwritten; conflicting references are rejected. For factual evidence, provide the precise answer and optionally its successful source_id.', {'answer':'Exact final answer, or empty when copying a deterministic tool result','source_id':'E-number of deterministic result to copy, supporting factual evidence, or empty'}),
 ]
 
 class Tools:
@@ -166,9 +227,13 @@ class Tools:
         funcs = {'search': search, 'retrieve': retrieve, 'find_in_source':find_in_source, 'calculate': calculate,
                  'date_difference': date_difference, 'reverse_text': lambda text: text[::-1]}
         funcs['format_number']=format_number
+        funcs['sort_list']=sort_list
+        funcs['source_links']=source_links
         funcs['youtube_transcript']=youtube_transcript
         if name in funcs:
             return funcs[name](**args)
+        if name == 'spreadsheet_total':
+            return spreadsheet_total(self.attachment,**args)
         if name == 'read_attachment':
             if not self.attachment:
                 raise ValueError('No attachment for this task')

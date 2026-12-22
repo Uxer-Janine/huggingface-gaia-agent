@@ -48,3 +48,27 @@ def test_focused_source_selection(monkeypatch):
 def test_transcript_rejects_unrelated_urls():
     from gaia_agent.tools import youtube_transcript
     with pytest.raises(ValueError): youtube_transcript('http://127.0.0.1/private')
+
+
+def test_selected_spreadsheet_total_and_exclusions(tmp_path):
+    import json
+    from openpyxl import Workbook
+    from gaia_agent.tools import spreadsheet_total
+    from gaia_agent.validation import validate_answer
+    p=tmp_path/'sales.xlsx';w=Workbook();w.active.append(['Place','Meals','Drinks']);w.active.append(['A',12.5,4]);w.active.append(['B',7.25,3]);w.save(p)
+    result=spreadsheet_total(p,'Meals','Drinks');data=json.loads(result)
+    assert data['total']=='19.75' and data['excluded_columns']==['Drinks']
+    evidence={'E1':{'tool':'spreadsheet_total','status':'ok','result':result}}
+    validate_answer('Total, excluding drinks, with two decimal places','19.75',evidence,p)
+    with pytest.raises(ValueError,match='match'):
+        validate_answer('Total excluding drinks','26.75',evidence,p)
+    with pytest.raises(ValueError): spreadsheet_total(p,'Meals, Meals','Drinks')
+    with pytest.raises(ValueError): spreadsheet_total(p,'Meals','Meals')
+
+
+def test_sort_lists_and_actual_reference_links(monkeypatch):
+    from gaia_agent.tools import sort_list,source_links
+    assert sort_list('12, 3, 8','numeric')=='3, 8, 12'
+    assert sort_list('Pear, apple','alphabetical')=='apple, Pear'
+    monkeypatch.setattr('gaia_agent.tools.download',lambda url:(b'<a href="/papers/study.pdf">Research paper</a>','text/html',url))
+    assert 'https://example.org/papers/study.pdf' in source_links('https://example.org/news','paper')
