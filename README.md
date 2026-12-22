@@ -72,6 +72,28 @@ Individual questions, attachments, and answers are kept private in accordance wi
 
 ## Results
 
+### Latest validation rerun
+
+After final-answer and validation fixes, I reran six failed cases and then all
+20 questions on the same revised agent, without supplying reviewer corrections.
+
+| Outcome | Targeted six | Fresh full evaluation |
+| --- | ---: | ---: |
+| Returned an answer | 4 | 6 |
+| Insufficient evidence / unable to answer | 2 | 9 |
+| Invalid response | 0 | 3 |
+| Timed out | 0 | 2 |
+| **Total attempted** | **6** | **20** |
+
+The revised suite passed **54 tests**, with four opt-in network tests skipped.
+The full run made 103 model calls and recorded 29 validation rejections. Returned
+answers are not verified successes: the model still made factual errors and failed
+to recover consistently after rejection. Only one output in the full run matched
+among the seven previously reviewed cases. **No official submission was made.**
+The project remains at **KES 0** and is not ready for a certification claim.
+
+### Initial evaluation (historical)
+
 | Outcome                                  | Questions |
 | ---------------------------------------- | --------: |
 | Returned an answer                       |         7 |
@@ -98,7 +120,7 @@ The detailed report covers all 20 attempted questions and seven targeted reruns 
 
 ![Published evaluation findings showing 7 returned answers, 10 abstentions and 3 invalid outputs](https://raw.githubusercontent.com/Uxer-Janine/huggingface-gaia-agent/2438567/docs/screenshots/evaluation-findings.jpg)
 
-*Public evaluation summary. These operational outcomes are not an official accuracy score.*
+*Historical initial-evaluation screenshot, before the latest validation rerun. These counts are not an official accuracy score.*
 
 ## Conclusions and Recommendations
 

@@ -20,6 +20,7 @@ flowchart LR
 | Module | Responsibility |
 | --- | --- |
 | `agent.py` | Bounded tool loop, context compression, statuses and trace collection |
+| `validation.py` | Explicit result-copy contract, requested output constraints and necessary lexical evidence checks |
 | `model.py` | Local OpenAI-compatible inference, token accounting, truncation detection |
 | `tools.py` | Search/retrieval, arithmetic/dates, read-only documents and optional modalities |
 | `http.py` | Public URL validation, bounded downloads, read-only retries |
@@ -42,3 +43,23 @@ Limits: small-model reasoning reliability, bounded context, no video processing,
 optional local Whisper audio transcription, no configured vision model, upstream source errors, and pending
 verification of a free certification-compatible hosting route. The local UI is
 intended for a trusted single user, not an untrusted public multi-tenant deployment.
+
+
+## Final-answer validation
+
+A nonempty final answer is never replaced with a different deterministic result.
+Empty answer text explicitly requests copying from an eligible result; conflicting
+answer/reference pairs receive a tool error and must be corrected. Failed final
+candidates stay in private traces and cannot escape as accepted answers.
+
+Validation checks requested list ordering, IOC-code shape, decimal precision,
+identifier shape, placeholder echoes, explicit nominator fields when available,
+and audited spreadsheet column selections. Search snippets and link lists alone
+cannot serve as final-source citations. Factual responses need retrieved or
+attachment observations containing their answer terms.
+
+These are necessary checks, not proof of correctness or full semantic entailment.
+For example, a country code appearing in a table does not prove it is the minimum;
+a selection of spreadsheet columns may still reflect a mistaken category choice.
+Human evidence review and genuine reevaluation remain necessary. No benchmark
+answers, task IDs or reviewer correction lists are embedded in validation.

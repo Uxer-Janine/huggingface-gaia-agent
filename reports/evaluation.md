@@ -1,82 +1,71 @@
 # Evaluation results
 
-The full official 20-question Unit 4 set was executed through the local model.
-Seven targeted reruns followed authenticated attachment recovery and protocol fixes.
-No official submission was sent. Accuracy and certification eligibility are unknown.
+## Latest validation rerun
 
-| Final operational outcome | Tasks |
-| --- | ---: |
-| Model returned answer text | 7 |
-| Abstained / insufficient evidence | 10 |
-| Invalid output | 3 |
-| Total genuinely attempted | 20 |
+The final source revision `3ae6a73` ran six targeted cases and then a **fresh full
+20-question evaluation**. Neither stage received reviewer answers or reused prior
+answer outputs. Both used local Qwen3-4B CPU inference, 10 steps and 420 seconds per
+task. No official submission was sent. Additional service expenditure: **KES 0**.
 
-**Seven returned answers does not mean seven correct answers or 35% accuracy.**
-Returned text still includes unsupported or placeholder-like content. Invalid outputs
-include unexecuted tool protocol and an echoed answer template. This evaluation is
-not ready for a certification claim or an unreviewed submission.
+| Operational outcome | Targeted six | Fresh full set |
+| --- | ---: | ---: |
+| Returned answer text | 4 | 6 |
+| Abstained | 2 | 9 |
+| Invalid output | 0 | 3 |
+| Timed out | 0 | 2 |
+| Total genuinely attempted | 6 | 20 |
 
-The latest record per task totals 72 model calls and 2,497.970 seconds. The complete
-v2 attempt log contains 27 attempts, 92 model calls and 3,185.377 seconds, including
-superseded reruns. Readiness probes and an earlier interrupted four-task baseline
-are outside these totals. The final dataset is a mixture of preserved original
-attempts and explicit targeted reruns, not a fresh run of every task on final HEAD.
+**Returned text is not a correctness score.** Targeted evidence review found two
+outputs matching previously verified reviewer proposals, one ingredient-list
+wording issue, one incorrect factual answer and two abstentions. On the fresh full
+run, only one output matched among the seven previously reviewed cases. Other
+returned answers have not all been independently verified. The model remains
+unreliable and this is not a certification-ready result.
 
-All five authorized attachments are now present privately. The three previously
-missing files were downloaded through the authenticated Hugging Face SDK using
-only their exact attachment paths. No dataset answer labels were retrieved.
-Both recovered audio tasks used local faster-whisper tiny.en CPU transcription;
-one also used deterministic text reversal. The chess image task attempted the
-image tool and abstained because no vision model is configured.
+The fresh full run made 103 model calls in 3,255.423 seconds and recorded 29
+validation rejections. All five authorized attachments were available. Exact
+aggregate counts and settings are in [gaia-validation-operational.json](gaia-validation-operational.json).
 
-## Improvements and validation
+## Implemented fixes and checks
 
-- Exact deterministic tool references fixed the observed synthetic reversal error.
-- Whitelisted plain-text/JSON tool requests are recovered instead of submitted as text.
-- Successful factual source references can accompany literal answers without copying entire sources.
-- Refusals are classified as abstentions. Historical outputs were validated offline
-  with raw text preserved; this validation is not counted as new inference.
-- The runner checkpoints all attempts, supports explicit targeted reruns, and
-  genuinely invokes the model even when an attachment is unavailable.
-- Local suite: **41 passed, 4 opt-in network tests skipped**.
-- Core plus installed audio environment: `pip check` found no broken requirements.
-- Python compilation passed. Recent GitHub Actions runs passed.
-- Synthetic live-model checks improved from 2/3 to 3/3. These are separate from
-  GAIA performance; see smoke-initial.json and smoke-improved.json.
+- Explicit result-copy contract: nonempty answers are never silently overwritten.
+  Conflicting answer/reference pairs are rejected; empty text intentionally copies
+  an eligible deterministic result. Rejected candidates cannot escape as answers.
+- Validation checks list ordering, numeric precision, identifier shape, source
+  support, explicit metadata roles and spreadsheet column selections.
+- Added deterministic sorting, audited spreadsheet totals and actual source-link
+  extraction. Spreadsheet selection errors expose available headers.
+- Core suite: **54 passed, 4 opt-in network tests skipped**. Compilation passed.
+  The aggregate-report privacy regression also passed after reporting changes.
+- No benchmark answers, reviewer correction lists or task IDs are embedded in the
+  agent. Credentials, private task files, answers and traces remain ignored.
 
-## Reproducibility and privacy
+These checks are necessary constraints, not a proof of factual correctness. The
+model sometimes repeated rejected final calls, guessed spreadsheet category names
+instead of headers, omitted source descriptors, or supplied unsupported comparisons.
+Stricter checks also caused regressions when the model failed to recover. Source
+failures, CPU timeouts and missing visual/video capabilities remain limitations.
 
-Inference used official Qwen3-4B-Q4_K_M GGUF through a loopback llama.cpp CPU
-server. The model SHA256 was verified; see model-integrity.json. Dependencies,
-setup and architecture are documented in the README and docs directory.
+## Records and prior runs
 
-Private review artifacts are under `runs/gaia-full-v2/`: review.md, results.json,
-attempts.jsonl, questions.json, candidate-submission.json and submission-review.json.
-They contain gated task material and must not be published. Original outputs are
-preserved in private backups and raw_answer fields. Public gaia-operational.json
-contains aggregate counts only. `.gitignore` excludes credentials, runtime,
-attachments and private evaluation folders; the public source audit found no secrets.
+Private final artifacts are in `runs/gaia-validation-full-v2/`: final-review.md,
+review.md, results.json, attempts.jsonl, questions.json, candidate-submission.json
+and submission-review.json. Targeted records are in `runs/gaia-validation-six-v2/`.
+The exact proposed entry contains unresolved outputs and is for user review only.
 
-GitHub is canonical; the free Hugging Face Static Space mirrors the tracked source.
-The static page does not host inference. Its extra initial style.css is unrelated
-to canonical source. Use scripts/verify-mirror.py for pinned, byte-level comparison.
-The local HF token can read the dataset but lacks source write permission; source
-synchronization used the existing authenticated browser session instead.
+An earlier diagnostic six-case run exposed header-discovery problems; its initial
+full-run start was interrupted and is not counted as a completed evaluation. Both
+final stages then restarted on the same frozen revision. No best-of answer merging
+or offline correction of the final model outputs occurred.
 
-## Limitations and certification
+The historical pre-validation run remains separately documented in
+[gaia-operational.json](gaia-operational.json): 7 returned answers, 10 abstentions
+and 3 invalid outputs after offline validation. Subsequent evidence review supported
+only one of those seven as returned. Synthetic checks improved from 2/3 to 3/3;
+these are not GAIA accuracy measurements. See smoke-initial.json and smoke-improved.json.
 
-The small CPU model is unreliable on multi-hop research and exact formatting.
-Search/retrieval errors, limited context, transcription mistakes and unsupported
-visual/video tasks remain. No visual model or video-frame processing is configured.
-Python attachments are read as source rather than executed. Successful tool calls
-and cited source identifiers do not establish factual correctness.
-
-No paid inference, hosting, credits, subscription or hardware upgrade was enabled.
-Additional project expenditure: **KES 0**. Existing internet and CPU electricity
-are not metered by this project.
-
-No official score or certificate has been earned. The exact private candidate is
-for review only and includes unresolved outputs. Explicit user approval is still
-required before any scoring/leaderboard POST. Free Static-source acceptance has
-not been verified by an official submission; see certification.md. If payment
-becomes mandatory, stop before that stage.
+GitHub is canonical. The free Static Hugging Face Space mirrors code and reports;
+README images are served from pinned public GitHub assets. It hosts no inference.
+No paid credits, hardware, hosting or subscriptions were enabled. Existing internet
+and electricity are not metered. No official score or certificate is claimed.
+Explicit user approval remains required before any scoring/leaderboard POST.

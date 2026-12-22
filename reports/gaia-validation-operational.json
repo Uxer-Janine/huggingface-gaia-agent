@@ -1,0 +1,33 @@
+{
+  "evaluation": "Official Unit 4 question set, local execution only",
+  "tasks_processed": 20,
+  "inference_attempted": 20,
+  "statuses": {
+    "answered": 6,
+    "abstained": 9,
+    "timeout": 2,
+    "step_limit": 0,
+    "model_error": 0,
+    "invalid_output": 3
+  },
+  "model_calls": 103,
+  "seconds": 3255.423,
+  "tasks_with_missing_attachments": 0,
+  "tasks_with_successful_source_retrieval": 9,
+  "validation_rejections": 29,
+  "tool_errors": 54,
+  "official_score": null,
+  "exact_match_accuracy": null,
+  "submission_sent": false,
+  "model_service_cost_kes": 0,
+  "quality_note": "Answered is an operational status, not a correctness judgment. Private task content, answers and traces are excluded.",
+  "source_commit": "3ae6a737add720944e3c107e448d74ec691230f7",
+  "run_settings": {
+    "max_steps": 10,
+    "task_timeout": 420
+  },
+  "recorded_attempts_including_reruns": 20,
+  "all_attempts_model_calls": 103,
+  "all_attempts_seconds": 3255.423,
+  "submission_ready": false
+}

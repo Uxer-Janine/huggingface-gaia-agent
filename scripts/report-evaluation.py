@@ -16,6 +16,7 @@ def public_summary(records):
         'seconds':round(sum(r.get('seconds',0) for r in records),3),
         'tasks_with_missing_attachments':sum(bool(r.get('attachment_error')) for r in records),
         'tasks_with_successful_source_retrieval':sum(any(t.get('status')=='ok' and t.get('tool') in ('retrieve','find_in_source') for t in r.get('trace',[])) for r in records),
+        'validation_rejections':sum(t.get('status')=='error' and t.get('tool') in ('final_answer','output_validation') for r in records for t in r.get('trace',[])),
         'tool_errors':sum(t.get('status')=='error' for r in records for t in r.get('trace',[])),
         'official_score':None,'exact_match_accuracy':None,'submission_sent':False,
         'model_service_cost_kes':0,
@@ -36,6 +37,10 @@ def main():
     with review.open('a',encoding='utf-8') as f:
         f.write('\n\n## Review caution\n\nAnswered means the model returned text, not that the answer is correct. Inspect source support, requested formatting, transcription accuracy, and any placeholder-like responses before considering submission. Invalid outputs and failures remain unresolved. Original outputs are preserved in raw_answer and private attempt logs.\n')
     summary=public_summary(records)
+    if (run/'run-info.json').exists():
+        info=json.loads((run/'run-info.json').read_text('utf-8'))
+        summary['source_commit']=info.get('source_commit')
+        summary['run_settings']=info.get('overrides',{})
     attempts=[json.loads(line) for line in (run/'attempts.jsonl').read_text('utf-8').splitlines() if line.strip()] if (run/'attempts.jsonl').exists() else records
     summary['recorded_attempts_including_reruns']=len(attempts)
     summary['all_attempts_model_calls']=sum(r.get('model_calls',0) for r in attempts)
